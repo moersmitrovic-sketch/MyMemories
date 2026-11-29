@@ -13,12 +13,31 @@ async function bootstrap() {
   void requestPersistentStorage();
 }
 
-bootstrap()
-  .catch((error: unknown) => console.error('Datenbank konnte nicht geöffnet werden', error instanceof Error ? error.name : error))
-  .finally(() => {
-    createRoot(document.getElementById('root')!).render(
-      <StrictMode>
-        <App />
-      </StrictMode>,
-    );
-  });
+function StartupError() {
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-bg px-8 text-center text-text">
+      <h1 className="text-[22px] font-semibold">MyMemories konnte nicht starten</h1>
+      <p className="mt-2 max-w-sm text-[15px] text-muted">
+        Der lokale Speicher ist nicht verfügbar. Bitte den privaten Modus beenden, Speicherplatz freigeben und die App neu
+        öffnen. Deine Daten wurden nicht verändert.
+      </p>
+    </div>
+  );
+}
+
+// Never run inside a foreign frame (clickjacking, see public/theme-init.js).
+if (window.top === window.self) {
+  const root = createRoot(document.getElementById('root')!);
+  bootstrap()
+    .then(() =>
+      root.render(
+        <StrictMode>
+          <App />
+        </StrictMode>,
+      ),
+    )
+    .catch((error: unknown) => {
+      console.error('Datenbank konnte nicht geöffnet werden', error instanceof Error ? error.name : 'unknown');
+      root.render(<StartupError />);
+    });
+}

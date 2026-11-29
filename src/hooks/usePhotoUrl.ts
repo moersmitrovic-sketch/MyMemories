@@ -20,7 +20,7 @@ export function usePhotoUrl(photoId: ID | null | undefined, variant: 'thumbnail'
         objectUrl = URL.createObjectURL(new Blob([result.data], { type: result.mimeType }));
         setState({ key: `${photoId}:${variant}`, url: objectUrl });
       })
-      .catch((error: unknown) => console.error('Foto konnte nicht geladen werden', error));
+      .catch((error: unknown) => console.error('Foto konnte nicht geladen werden', error instanceof Error ? error.name : 'unknown'));
     return () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
