@@ -102,13 +102,20 @@ Status: ✅ erledigt · 🔜 nächste Phase · ⏳ geplant
 - ✅ Wiederherstellung mit Prüfung, Inhaltsvorschau, Bestätigung „ERSETZEN“ und atomarem Ersetzen
 - ✅ Entwicklungshinweis ersetzt durch Warnhinweis bei ungeschützten Daten
 
-## Phase 7 – PWA, Offline & Feinschliff 🔜
+## Phase 7 – PWA, Offline & Feinschliff ✅
 
-- Kostenloses HTTPS-Hosting (z. B. GitHub Pages) und Installationstest auf dem iPhone
-- Offline-Tests, Update-Strategie, Splash-Screens
-- iPhone-Optimierung (Tastatur, Gesten, Haptik-ähnliches Feedback, Performance mit vielen Fotos)
-- Barrierefreiheit (VoiceOver, Dynamic Type), End-to-End-Tests mit Playwright
-- Abschließender Sicherheits-Review
+- ✅ Kostenloses Hosting über GitHub Pages: Workflow `.github/workflows/pages.yml`
+  (Tests → Build unter `/<Repository>/` → Veröffentlichung), nur Programmcode, nie Nutzerdaten
+- ✅ Offline-Betrieb unter dem Pages-Unterpfad geprüft (Service Worker, Manifest, Hash-Routing),
+  Update-Hinweis statt stiller Aktualisierung
+- ✅ iOS-Startbildschirme für 10 iPhone-Größen, kein Doppeltipp-Zoom, Safe Areas
+- ✅ Fotos werden erst entschlüsselt, wenn sie (fast) sichtbar sind – große Sammlungen bleiben flüssig
+- ✅ Schutz gegen Einbetten in fremde Seiten (Clickjacking), verständliche Startfehlerseite
+- ✅ Barrierefreiheit: automatische WCAG-2.1-A/AA-Prüfung (axe) aller Hauptansichten in Hell und
+  Dunkel; Kontraste von Grau, Akzent und Rot angepasst
+- ✅ End-to-End-Tests mit Playwright (Erststart, Verschlüsselung & Sperre, Offline, Backup-Zyklus,
+  Clickjacking, Barrierefreiheit), auch in der CI
+- ✅ Abschließende Sicherheitsprüfung (siehe SECURITY.md → Abschlussprüfung)
 
 ## Ideen für später
 

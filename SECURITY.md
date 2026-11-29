@@ -5,7 +5,7 @@ MyMemories speichert private Informationen über Menschen. Dieses Dokument besch
 nicht leisten kann.** Es werden bewusst keine Versprechen gemacht, die technisch nicht
 haltbar sind.
 
-> **Aktueller Stand (Phase 6):** Verschlüsselung, PIN-/Passwort-Sperre, automatische Sperre,
+> **Aktueller Stand (Version 1.0, Phase 7 abgeschlossen):** Verschlüsselung, PIN-/Passwort-Sperre, automatische Sperre,
 > Fehlversuchsschutz und verschlüsselte Backups sind implementiert, getestet und im Browser geprüft.
 > **Echte Daten erst speichern, nachdem der Schutz eingerichtet wurde** (Einstellungen →
 > „PIN & Verschlüsselung einrichten“). Bis dahin zeigt das Dashboard einen Warnhinweis.
@@ -137,7 +137,42 @@ Diese Grenzen lassen sich mit einer PWA **nicht** beseitigen:
 11. **Backups im Arbeitsspeicher:** Backup und Wiederherstellung arbeiten vollständig im Speicher.
     Sehr große Fotosammlungen (mehrere hundert MB) können auf älteren Geräten an Grenzen stoßen.
 
-## 6. Weitere Regeln
+## 6. Hosting über GitHub Pages (öffentliches Repository)
+
+- Öffentlich sind **nur Programmcode, Dokumentation und synthetische Testdaten**. Nutzerdaten
+  verlassen das Gerät nie; die App baut keine Verbindungen zu fremden Servern auf (CSP `'self'`).
+- **Clickjacking:** GitHub Pages kann keine `frame-ancestors`/`X-Frame-Options`-Header senden.
+  Die App prüft daher vor dem Start, ob sie in einem fremden Rahmen läuft, und startet dann nicht
+  (`public/theme-init.js`, `src/main.tsx`, E2E-getestet).
+- **Gemeinsamer Ursprung:** Alle Pages-Projekte eines Kontos laufen unter derselben Herkunft
+  `https://<name>.github.io`. Weitere Pages-Projekte desselben Kontos könnten technisch auf den
+  (verschlüsselten) Speicher zugreifen bzw. Code auf dieser Herkunft ausführen. Empfehlung: unter
+  diesem GitHub-Konto **keine weiteren Pages-Projekte** veröffentlichen (oder eine eigene Domain nutzen).
+- **Code-Integrität:** Wer Schreibzugriff auf das Repository hat, bestimmt den ausgelieferten Code.
+  Empfehlung: Zwei-Faktor-Anmeldung bei GitHub, Branch-Schutz für `main`, keine fremden Mitwirkenden.
+  Updates werden nicht still eingespielt, sondern per Hinweis angeboten.
+- **Commit-Metadaten:** In einem öffentlichen Repository sind Autorname und E-Mail-Adresse **aller**
+  Commits sichtbar. Vor dem Veröffentlichen prüfen (`git log --format='%an <%ae>'`) und auf GitHub
+  „Keep my email addresses private“ aktivieren; bestehende Commits ändern sich dadurch nicht.
+
+## 7. Abschlussprüfung (Version 1.0)
+
+Geprüft und – wo nötig – behoben:
+
+| Prüfpunkt | Ergebnis |
+| --- | --- |
+| Klartext in IndexedDB nach Einrichtung | 0 unverschlüsselte Payloads, keine Inhalte/PIN/Passwort auffindbar (Unit- und E2E-Test) |
+| PBKDF2-Stärke im Produktions-Build | 600 000 Iterationen; Testwert nicht im Build enthalten |
+| Gefährliche APIs (`eval`, `innerHTML`, `dangerouslySetInnerHTML`) | nicht verwendet |
+| Logs | nur Fehlertypen; zwei Stellen mit vollständigem Fehlerobjekt korrigiert |
+| `localStorage` | nur Theme und Personen-Ansicht |
+| Externe Verbindungen | keine; CSP `default-src 'self'` im Build; Fremd-URLs nur als Text in Bibliotheks-Fehlermeldungen |
+| Backup | Manipulation, Kürzung, falsches Passwort, fremde und neuere Dateien werden erkannt |
+| Fotoimport | SVG abgelehnt, EXIF/GPS entfernt (im Browser verifiziert) |
+| Einbetten in fremde Seiten | verhindert (E2E-Test) |
+| Abhängigkeiten | `npm audit --omit=dev`: 0 Schwachstellen; 4 „moderate“ Meldungen nur in Build-Werkzeugen (workbox-build → glob/minimatch) |
+
+## 8. Weitere Regeln
 
 - Keine sensiblen Informationen in Logs: `console.error` erhält nur Fehlertypen, nie Inhalte.
 - Die Tabelle `meta` enthält zusätzlich die Sicherheitskonfiguration (Salts, KDF-Parameter, verpackte Schlüssel) und den Fehlversuchszähler – beides ohne Geheimnisse im Klartext.
@@ -147,7 +182,7 @@ Diese Grenzen lassen sich mit einer PWA **nicht** beseitigen:
 - Repository: keine echten Personendaten, Fotos, Backups, Schlüssel oder Zugangsdaten committen
   (`.gitignore` schließt u. a. `*.mymemories`, `backups/`, `.env*` aus).
 
-## 7. Datenschutz gegenüber Dritten
+## 9. Datenschutz gegenüber Dritten
 
 Die App speichert Daten über andere Menschen. Bitte nur mit deren Einverständnis bzw. in
 angemessenem Umfang. Unterstützt wird das durch:
@@ -157,7 +192,7 @@ angemessenem Umfang. Unterstützt wird das durch:
 - Export aller Daten einer Person als JSON inkl. Fotos (seit Phase 2; die Datei ist unverschlüsselt, darauf weist die App vor dem Export hin),
 - „Sämtliche Daten löschen“ in den Einstellungen.
 
-## 8. Sicherheitslücken melden
+## 10. Sicherheitslücken melden
 
 Dies ist ein privates Projekt. Hinweise bitte als privates Issue an den Repository-Inhaber –
 nicht öffentlich und niemals mit echten personenbezogenen Daten.

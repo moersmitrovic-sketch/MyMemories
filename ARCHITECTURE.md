@@ -325,3 +325,22 @@ abgeleiteten Schlüssel verpackt wird; strenge CSP ohne externe Ursprünge.
   geräteeigene Meta-Einträge (Sicherheit, Fehlversuche) bleiben erhalten.
 - Im Testmodus (`import.meta.env.MODE === 'test'`) nutzt PBKDF2 1 000 statt 600 000 Iterationen,
   damit die Tests schnell bleiben; Produktions-Builds verwenden immer den vollen Wert.
+
+## 16. Phase 7 – Auslieferung & Qualität
+
+- **Hosting:** `.github/workflows/pages.yml` baut mit `BASE_PATH=/<Repository>/` und veröffentlicht
+  `dist/` über GitHub Pages. Hash-Routing und relative Manifest-/Icon-Pfade funktionieren ohne
+  Server-Konfiguration; der Service Worker liegt im Unterpfad und precacht nur App-Dateien
+  (Startbildschirme ausgenommen).
+- **iOS:** Startbildschirme (`public/splash/`, erzeugt mit `scripts/generate-splash.cjs`),
+  `touch-action: manipulation`, Safe Areas.
+- **Performance:** `PhotoImage` entschlüsselt Fotos erst, wenn sie in Sichtnähe kommen
+  (`useInView`, IntersectionObserver, 300 px Vorlauf).
+- **Robustheit:** Startfehlerseite, falls IndexedDB nicht verfügbar ist (z. B. privater Modus);
+  kein Start innerhalb fremder Rahmen.
+- **E2E-Tests:** `e2e/` mit Playwright gegen den Produktions-Build unter `/MyMemories/`
+  (iPhone-15-Pro-Viewport, optional WebKit mit `E2E_WEBKIT=1`), inkl. axe-Prüfung (WCAG 2.1 A/AA)
+  in Hell und Dunkel. Entwicklungsabhängigkeiten: `@playwright/test`, `playwright-core` (Apache-2.0),
+  `@axe-core/playwright` (MPL-2.0) – nur für Tests, nicht im App-Bundle.
+- **Farbkontraste:** `--muted` #636366, `--accent` #0057cc / `--accent-solid` für gefüllte Flächen,
+  `--danger` #c62828 (hell) – alle Texte ≥ 4,5 : 1.

@@ -12,10 +12,9 @@ Länder-Challenge. Alle Daten bleiben auf deinem Gerät.
 - 🇩🇪 Deutsche Oberfläche, Light & Dark Mode, für das iPhone optimiert
 - 💸 Keine Kosten – nur kostenlose Open-Source-Bausteine
 
-> ⚠️ **Entwicklungsstand: Phase 6 von 7.** Verschlüsselung, PIN-Sperre und Backups sind fertig.
-> **Bevor du echte Daten speicherst:** Einstellungen → „PIN & Verschlüsselung einrichten“ und
-> danach regelmäßig ein verschlüsseltes Backup erstellen. Zum Ausprobieren gibt es synthetische
-> Demo-Daten. Hosting und abschließende iPhone-Tests folgen in Phase 7.
+> ✅ **Version 1.0 – alle 7 Phasen abgeschlossen.** Bevor du echte Daten speicherst:
+> Einstellungen → „PIN & Verschlüsselung einrichten“ und danach regelmäßig ein verschlüsseltes
+> Backup erstellen.
 
 ## Funktionsumfang
 
@@ -29,7 +28,7 @@ Länder-Challenge. Alle Daten bleiben auf deinem Gerät.
 | Individuelle Vorlagen (14 Feldtypen), globale Suche, Filter & Sortierungen | ✅ Phase 4 |
 | Statistiken (global & je Projekt) & Länder-Challenge mit Offline-Weltkarte | ✅ Phase 5 |
 | PIN/Passwort, AES-256-Verschlüsselung, Auto-Sperre, verschlüsselte Backups & Wiederherstellung | ✅ Phase 6 |
-| Hosting, Offline-Feinschliff, iPhone-Tests | Phase 7 |
+| GitHub-Pages-Hosting, Offline, iOS-Startbildschirme, Barrierefreiheit, E2E-Tests | ✅ Phase 7 |
 
 Details: [ROADMAP.md](./ROADMAP.md)
 
@@ -45,7 +44,7 @@ Dann in der Eingabeaufforderung oder PowerShell:
 ```powershell
 git clone <URL-deines-Repositories>
 cd MyMemories
-git checkout claude/mymemories-phase-1-gb4nlt   # Entwicklungsbranch (enthält Phase 1–6)
+git checkout claude/mymemories-phase-1-gb4nlt   # Entwicklungsbranch (enthält Phase 1–7)
 npm install
 npm run dev
 ```
@@ -72,16 +71,34 @@ npm run build
 npm run preview
 ```
 
-## Auf dem iPhone installieren (ab Phase 7 empfohlen)
+## Veröffentlichen mit GitHub Pages (kostenlos)
 
-PWAs benötigen eine HTTPS-Adresse. Kostenlose Möglichkeiten:
+Veröffentlicht wird **nur der Programmcode**. Deine Personen, Erlebnisse und Fotos liegen
+ausschließlich verschlüsselt auf deinem iPhone und werden nie hochgeladen – auch nicht bei einem
+öffentlichen Repository.
 
-- **GitHub Pages** (kostenlos für öffentliche Repositories; für private Repositories ist ein
-  kostenpflichtiger GitHub-Plan nötig). Build mit `BASE_PATH=/MyMemories/ npm run build`.
-- Alternativ andere kostenlose statische Hosts (z. B. Cloudflare Pages).
+Einmalig auf github.com einrichten:
 
-Da die App keinerlei Daten an den Host sendet, liefert der Host nur den Programmcode aus.
-Installation: Adresse in **Safari** öffnen → **Teilen** → **Zum Home-Bildschirm**.
+1. **Repository öffentlich machen:** Settings → General → ganz unten „Danger Zone“ →
+   „Change repository visibility“ → *Public*. (Vorher den Hinweis zur Commit-E-Mail-Adresse in
+   SECURITY.md lesen.)
+2. **Pages aktivieren:** Settings → Pages → *Build and deployment* → Source: **GitHub Actions**.
+3. **Veröffentlichen:** Der Workflow „Deploy to GitHub Pages“ läuft bei jedem Push auf `main`
+   (Entwicklungsbranch per Pull Request nach `main` übernehmen) oder manuell unter
+   Actions → „Deploy to GitHub Pages“ → *Run workflow* (Branch `main`).
+4. Die App ist danach erreichbar unter **`https://<dein-github-name>.github.io/MyMemories/`**.
+
+## Auf dem iPhone installieren
+
+1. Die Pages-Adresse in **Safari** öffnen.
+2. **Teilen** → **Zum Home-Bildschirm** → *Hinzufügen*.
+3. MyMemories über das neue Symbol starten, **PIN & Verschlüsselung einrichten**, Daten erfassen,
+   regelmäßig **Backup erstellen** („In Dateien sichern“).
+
+Wichtig: Die installierte App und Safari haben **getrennte** Speicher. iOS löscht die Daten, wenn
+das Symbol vom Home-Bildschirm entfernt wird – deshalb Backups. Updates erscheinen als Hinweis
+„Neue Version verfügbar“.
+
 Eine bebilderte Anleitung findest du auch in der App unter *Einstellungen → Auf dem iPhone installieren*.
 
 ## Befehle
@@ -92,9 +109,11 @@ Eine bebilderte Anleitung findest du auch in der App unter *Einstellungen → Au
 | `npm run typecheck` | TypeScript-Prüfung |
 | `npm run lint` | ESLint |
 | `npm test` | Unit- und Integrationstests (Vitest) |
+| `npm run test:e2e` | End-to-End-Tests im Browser inkl. Barrierefreiheit (einmalig `npx playwright install chromium`) |
 | `npm run build` | Produktions-Build inkl. Service Worker nach `dist/` |
 | `npm run preview` | Produktions-Build lokal ausliefern |
 | `npm run build:map` | Weltkarte (`src/data/world-map.json`) aus Natural-Earth-Daten neu erzeugen |
+| `node scripts/generate-splash.cjs` | iOS-Startbildschirme erzeugen (benötigt Playwright) |
 | `node scripts/generate-icons.cjs` | App-Icons aus `scripts/icon.svg` erzeugen (benötigt Playwright) |
 
 ## Technik
