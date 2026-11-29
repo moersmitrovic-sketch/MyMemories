@@ -1,0 +1,228 @@
+# Architektur von MyMemories
+
+Dieses Dokument beschreibt die technische Architektur, das Datenbankmodell und die
+wichtigsten Designentscheidungen. Es wird mit jeder Phase fortgeschrieben.
+
+## 1. Überblick
+
+MyMemories ist eine **Progressive Web App (PWA)** ohne Server. Sämtliche Daten liegen
+lokal im Browser (IndexedDB) des jeweiligen Geräts. Die App wird als statische Dateien
+ausgeliefert, per Service Worker vollständig gecacht und funktioniert danach offline.
+
+```
+┌──────────────────────────── Browser / iPhone (Safari, Home-Bildschirm) ───────────────────────────┐
+│                                                                                                   │
+│  UI (React + Tailwind)  ──►  Features (Seiten)  ──►  Services (Logik)  ──►  Repositories (db/)    │
+│                                                                              │                    │
+│                                                                              ▼                    │
+│                                                         PayloadCodec (security/) ── Web Crypto    │
+│                                                                              │                    │
+│                                                                              ▼                    │
+│                                                               IndexedDB via Dexie.js              │
+│                                                                                                   │
+│  Service Worker (Workbox) ── precacht alle App-Dateien → Offline-Betrieb                          │
+└───────────────────────────────────────────────────────────────────────────────────────────────────┘
+                      Keine Netzwerkverbindungen zu fremden Servern (CSP: nur 'self')
+```
+
+## 2. Technologie-Stack
+
+| Bereich            | Technologie                               | Begründung                                         |
+| ------------------ | ----------------------------------------- | -------------------------------------------------- |
+| UI                 | React 19, TypeScript (strict)             | Verbreitet, typsicher, langfristig wartbar         |
+| Build              | Vite 8 (Rolldown)                         | Schnell, einfache PWA-Integration                  |
+| Styling            | Tailwind CSS 4 mit Design-Tokens          | Konsistentes Designsystem, Light/Dark Mode         |
+| UI-Komponenten     | Eigene Komponenten im shadcn/ui-Stil      | Volle Kontrolle über den Apple-inspirierten Look, keine Abhängigkeit von einer CLI |
+| Icons              | Lucide (tree-shaken)                      | Kostenlos, einheitlicher Stil                      |
+| Routing            | React Router 8 (Hash-Routing)             | Läuft auf jedem statischen Host und offline ohne Server-Rewrites |
+| Datenbank          | IndexedDB über Dexie 4 + dexie-react-hooks| Versionierte Schemata, Migrationen, Live-Queries   |
+| Kryptografie       | Web Crypto API (AES-256-GCM, PBKDF2)      | Im Browser eingebaut, keine Fremdbibliothek        |
+| PWA                | vite-plugin-pwa (Workbox, generateSW)     | Precaching, Update-Hinweis                         |
+| Tests              | Vitest, Testing Library, fake-indexeddb   | Schnelle Unit- und Integrationstests               |
+| Weltkarte (Ph. 5)  | Lokal eingebundene Natural-Earth-/world-atlas-Geometrien (Public Domain / ISC) | Offline, keine Karten-API |
+
+Alle Abhängigkeiten sind kostenlos und Open Source.
+
+## 3. Projektstruktur
+
+```
+src/
+├── app/                  App-Rahmen: Router, Theme, Fehlerseite, PWA-Update, Version
+├── components/
+│   ├── layout/           AppShell, TabBar, Schnellzugriff (QuickAdd), Entwicklungshinweis
+│   └── ui/               Designsystem: Button, Card, Sheet, ListGroup, Avatar, PhotoImage, …
+├── db/
+│   ├── database.ts       Dexie-Datenbankklasse
+│   ├── migrations.ts     Versionierte Schema-Historie (nur anhängen, nie ändern!)
+│   ├── schema.ts         Gespeicherte Datensatzformen (Records)
+│   └── repositories/     CRUD je Entität, inkl. Kodierung/Verschlüsselung
+├── domain/               Domänentypen (Person, Projekt, Erlebnis, Vorlagen …), Projektsymbole/-farben
+├── features/             Fachmodule (je Bereich ein Ordner)
+│   ├── dashboard/
+│   ├── projects/
+│   ├── persons/
+│   ├── experiences/      (Phase 3)
+│   ├── statistics/       (Phase 5)
+│   └── settings/
+├── hooks/                Wiederverwendbare React-Hooks (z. B. usePhotoUrl)
+├── lib/                  Hilfsfunktionen ohne Fachbezug (Formatierung, Länder, IDs)
+├── security/             Kryptografie, Payload-Codec, Passwort-/PIN-Regeln
+├── services/             Geschäftslogik (Dashboard-Aggregation, Demo-Daten, Datenverwaltung)
+├── styles/               Globales CSS & Design-Tokens
+└── test/                 Test-Setup
+```
+
+Abhängigkeitsrichtung: `features → services → db/repositories → security`. UI-Komponenten
+greifen nie direkt auf `db.*`-Tabellen zu, sondern ausschließlich über Repositories/Services.
+
+## 4. Datenbankmodell
+
+### 4.1 Grundprinzip: Index-Felder + kodierter Payload
+
+IndexedDB kann nur **unverschlüsselte** Werte indizieren. Deshalb besteht jeder Datensatz aus
+
+- **Klartext-Feldern**, die keine persönlichen Inhalte enthalten: zufällige UUIDs,
+  Fremdschlüssel, Zeitstempel, Sortierreihenfolge, Archiv-Flag (0/1), und
+- einem **`payload`** mit allen Inhalten (Namen, Notizen, Orte, Daten …).
+
+Der Payload hat das Format
+
+```ts
+type EncodedPayload<T> =
+  | { enc: 'none'; data: T }                                         // bis Phase 6
+  | { enc: 'aes-gcm'; v: 1; iv: Uint8Array; ct: ArrayBuffer };       // ab Phase 6
+```
+
+Damit kann die Verschlüsselung in Phase 6 **ohne Schemaänderung** aktiviert werden:
+Neue Datensätze werden verschlüsselt geschrieben, bestehende werden einmalig umkodiert.
+Beide Formate sind jederzeit lesbar. Die AAD (Additional Authenticated Data)
+`mymemories:<tabelle>:<id>` bindet jeden Chiffretext an seinen Datensatz.
+
+Konsequenz: Suchen, Filtern und Sortieren nach Inhalten erfolgt **im Speicher nach dem
+Entschlüsseln**. Für eine private Sammlung (einige tausend Datensätze) ist das performant.
+
+### 4.2 Tabellen (Schema-Version 1)
+
+| Tabelle             | Index-Felder (Klartext)                                  | Payload / Inhalt                                    |
+| ------------------- | -------------------------------------------------------- | --------------------------------------------------- |
+| `projects`          | `id`, `sortOrder`, `archived` (0/1), `createdAt`, `updatedAt` | Name, Beschreibung, Symbol, Farbe, Titelbild-ID  |
+| `persons`           | `id`, `createdAt`, `updatedAt`                           | Stammdaten, Notizen, Profilbild-ID, Einwilligungsstatus |
+| `memberships`       | `id`, `personId`, `projectId`, `&[personId+projectId]`   | Projektspezifische Werte (Zusatzfelder, Notizen)   |
+| `experiences`       | `id`, `projectId`, `createdAt`, `updatedAt`              | Titel, Datum, Uhrzeit, Ort, Beschreibung, Bewertung, Zusatzfelder, Bildreihenfolge |
+| `experiencePersons` | `id`, `experienceId`, `personId`, `&[experienceId+personId]` | – (reine Verknüpfung n:m)                        |
+| `templates`         | `id`, `projectId`, `&[projectId+kind]`                   | Felddefinitionen (`kind` = `person` / `experience`) |
+| `photos`            | `id`, `[ownerType+ownerId]`, `createdAt`                 | Metadaten (Typ, Größe, Bildunterschrift) + Vorschaubild |
+| `photoBlobs`        | `id`                                                     | Originalbild (getrennt, damit Listen es nie laden)  |
+| `meta`              | `key`                                                    | Einstellungen, Sicherheitsparameter, Buchhaltung – **nie persönliche Inhalte** |
+
+### 4.3 Beziehungen
+
+```
+Project 1 ──< Membership >── 1 Person          (Person in mehreren Projekten, Stammdaten nur einmal)
+Project 1 ──< Experience                       (optional: projectId = null)
+Experience 1 ──< ExperiencePerson >── 1 Person (Erlebnis mit mehreren Personen)
+Project 1 ──< Template (person | experience)
+Person / Experience / Project 1 ──< Photo 1 ── 1 PhotoBlob
+```
+
+- **Projektspezifische Daten** einer Person liegen in `memberships.payload.customValues`
+  und sind damit pro Projekt getrennt.
+- **Zusatzfeld-Werte** werden über die unveränderliche `FieldDefinition.id` referenziert –
+  Umbenennen eines Feldes verändert keine Daten.
+- **Löschregeln:** Person löschen → Mitgliedschaften, Erlebnis-Verknüpfungen und Fotos der Person
+  werden entfernt. Projekt löschen → Mitgliedschaften, Vorlagen, Titelbild werden entfernt;
+  Personen bleiben erhalten, Erlebnisse verlieren nur die Projektzuordnung.
+
+### 4.4 Vorlagen und Datenerhalt
+
+Felddefinition:
+
+```ts
+interface FieldDefinition {
+  id: string; label: string; description: string;
+  type: 'shortText' | 'longText' | 'number' | 'date' | 'dateTime' | 'singleSelect' | 'multiSelect'
+      | 'boolean' | 'phone' | 'email' | 'url' | 'rating' | 'country' | 'place';
+  required: boolean; defaultValue: FieldValue;
+  options: { id: string; label: string; archived?: boolean }[];
+  sortOrder: number; archived: boolean;
+}
+```
+
+Entfernte Felder und Auswahloptionen werden **archiviert, nie physisch gelöscht**
+(`saveTemplateFields` erzwingt das). Gespeicherte Werte bleiben lesbar und können
+wiederhergestellt werden.
+
+### 4.5 Migrationen
+
+`src/db/migrations.ts` enthält die vollständige Schema-Historie. Regeln:
+
+1. Veröffentlichte Versionen werden **nie** geändert oder gelöscht.
+2. Änderungen = neue Version mit vollständiger `stores`-Definition und optionaler
+   `upgrade`-Funktion, die vorhandene Daten transformiert.
+3. Jede Migration erhält einen Test in `src/db/database.test.ts`.
+4. Das Backup-Format (Phase 6) trägt eine eigene Versionsnummer und die Schema-Version,
+   damit ältere Backups nach dem Import migriert werden können.
+
+### 4.6 Fotos
+
+- Speicherung als `ArrayBuffer` (robuster als `Blob` in Safari-IndexedDB).
+- Vorschaubild (`photos.thumbnail`) und Original (`photoBlobs`) getrennt.
+- Anzeige über temporäre Object-URLs (`usePhotoUrl`), die beim Unmount freigegeben werden.
+- Ab Phase 3: Import über `<input type="file" accept="image/*" multiple>`, Neu-Kodierung per
+  Canvas (entfernt EXIF/GPS), optionale Verkleinerung/Komprimierung, HEIC über Safari-Dekodierung.
+
+## 5. Länder
+
+- Grundlage: ISO 3166-1 alpha-2 (249 Codes) + `XK` (Kosovo, benutzerdefinierter Code) = 250 Einträge.
+- Deutsche Namen offline über `Intl.DisplayNames`, Flaggen über Unicode-Regional-Indicator.
+- Kategorien (`src/lib/countries.ts`):
+  - `sovereign` – 193 UN-Mitgliedstaaten + 2 Beobachterstaaten (Vatikanstadt, Palästina) = **195**
+  - `partially-recognized` – Taiwan, Kosovo
+  - `territory` – abhängige Gebiete (z. B. Puerto Rico, Grönland, Hongkong)
+- **Länder-Challenge:** Der Fortschritt wird transparent gegen die **195 Staaten** berechnet.
+  Die Gesamtzahl „vertretener Länder“ zählt alle gültigen Codes (inkl. Gebiete).
+  In Phase 5 wird die Bezugsgröße in den Einstellungen wählbar.
+
+## 6. UI- und Designsystem
+
+- Apple-inspiriert: große Titel (34 pt), gruppierte Listen, Bottom Sheets, Systemschrift (SF Pro auf iOS).
+- Design-Tokens als CSS-Variablen (`src/styles/index.css`): `bg`, `surface`, `text`, `muted`,
+  `separator`, `fill`, `accent` … mit automatischem Light/Dark-Wechsel.
+- Ein einziger Akzent (Blau) + Gold für die Länder-Challenge; Projekte haben gedämpfte Eigenfarben.
+- Safe Areas: `viewport-fit=cover`, Utilities `pt-safe`, `pb-safe`, `px-safe`.
+- Animationen dezent (`fade-up`, `sheet-up`), respektieren `prefers-reduced-motion`.
+- Theme-Präferenz (nicht sensibel) in `localStorage`, damit sie vor dem ersten Rendern greift.
+
+## 7. Navigation
+
+Hash-Routing (`/#/…`), deutsche Pfade:
+
+| Pfad                          | Inhalt                                  | Status   |
+| ----------------------------- | --------------------------------------- | -------- |
+| `/`                           | Übersicht (Dashboard)                   | Phase 1 ✅ |
+| `/projekte`, `/projekte/:id`, `/projekte/neu` | Projekte                 | Liste ✅, Rest Phase 2 |
+| `/personen`, `/personen/:id`, `/personen/neu` | Personen                 | Liste/Galerie ✅, Rest Phase 2 |
+| `/erlebnisse`, `/erlebnisse/:id`, `/erlebnisse/neu` | Erlebnisse         | Phase 3  |
+| `/statistiken`                | Statistiken & Länder-Challenge          | Phase 5  |
+| `/einstellungen` (+ `/datenbank`, `/installation`, `/datenschutz`) | Einstellungen | Phase 1 ✅ |
+
+## 8. Sicherheit
+
+Siehe [SECURITY.md](./SECURITY.md). Kurzfassung: AES-256-GCM über Web Crypto, PBKDF2-SHA-256
+(600 000 Iterationen), zufälliger Datenschlüssel (DEK), der mit einem aus PIN/Passwort
+abgeleiteten Schlüssel verpackt wird; strenge CSP ohne externe Ursprünge.
+
+## 9. Offline & PWA
+
+- `vite-plugin-pwa` (generateSW) precacht alle Build-Dateien.
+- Updates werden nicht still eingespielt; ein Hinweis „Neue Version verfügbar“ erscheint.
+- `navigator.storage.persist()` wird beim Start angefragt (Best Effort).
+- Hosting: beliebiger kostenloser statischer HTTPS-Host (z. B. GitHub Pages), `BASE_PATH`
+  steuert den Unterpfad. Details in README.md.
+
+## 10. Erweiterbarkeit
+
+- Neues Fachmodul = neuer Ordner unter `src/features/` + Route in `src/app/router.tsx`.
+- Neue Entität = Record-Typ in `schema.ts`, neue Schema-Version in `migrations.ts`, Repository.
+- Statistiken (Phase 5) werden als registrierbare „Auswertungen“ (`id`, Titel, Berechnung,
+  Diagrammtyp) umgesetzt, damit weitere Auswertungen ohne Umbau ergänzt werden können.

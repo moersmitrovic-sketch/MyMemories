@@ -1,0 +1,82 @@
+# Roadmap
+
+Status: ✅ erledigt · 🔜 nächste Phase · ⏳ geplant
+
+## Phase 1 – Fundament ✅
+
+- ✅ Machbarkeitsanalyse und Architektur (ARCHITECTURE.md)
+- ✅ Projektstruktur: React 19, TypeScript strict, Vite 8, Tailwind 4, Dexie 4, React Router 8, PWA-Plugin
+- ✅ Datenbankmodell inkl. Personen, Projekte, Mitgliedschaften, Erlebnisse, Vorlagen, Fotos, Meta
+- ✅ Versionierte Migrationen (`src/db/migrations.ts`) und Tests
+- ✅ Verschlüsselungsfähiges Speicherformat (Payload-Codec, AES-256-GCM, PBKDF2) inkl. Tests
+- ✅ Repositories (CRUD, Löschregeln, Vorlagen-Archivierung statt Löschung)
+- ✅ Designsystem (Tokens, Light/Dark, Safe Areas, Komponenten im shadcn/ui-Stil)
+- ✅ Navigation mit unterer Tab-Leiste (Übersicht, Projekte, Personen, Statistiken, Einstellungen)
+- ✅ Dashboard: Kennzahlen, Länder-Challenge-Kachel, Projektkacheln mit Titelbildern,
+  neueste Erlebnisse, zuletzt bearbeitete Personen, Schnellzugriff
+- ✅ Einstellungen: Design, Speicher, Datenbankinfo, Version, Installationsanleitung,
+  Datenschutzinfo, Demo-Daten, „Sämtliche Daten löschen“
+- ✅ Synthetische Demo-Daten (gezielt entfernbar)
+- ✅ PWA-Grundgerüst (Manifest, Icons, Service Worker, Update-Hinweis), strenge CSP
+- ✅ CI-Workflow (Typecheck, Lint, Tests, Build)
+
+## Phase 2 – Projekte & Personen 🔜
+
+- Projekt erstellen/bearbeiten (Name, Beschreibung, Symbol, Farbe, Titelbild), sortieren
+  (Drag & Drop), archivieren, löschen mit Sicherheitsabfrage
+- Projektdetail mit eigener Personen- und Erlebnisübersicht
+- Personen anlegen/bearbeiten mit allen Standardfeldern (optional), Ländereauswahl, Einwilligungsstatus
+- Zuordnung zu mehreren Projekten, projektspezifische Notizen
+- Personenprofil mit Bereichen: Übersicht, Stammdaten, Erlebnisse, Fotogalerie, Projekte, Notizen, Statistiken
+- Profilbild-Auswahl (einfacher Import; vollständige Fotoverwaltung in Phase 3)
+- Export der Daten einer Person (JSON), vollständiges Löschen
+- Formular-Bausteine (Textfeld, Datumsauswahl, Länderauswahl, Auswahl-Sheets)
+
+## Phase 3 – Erlebnisse, Timeline & Fotos ⏳
+
+- Erlebnisse erstellen/bearbeiten/löschen, mehrere Personen, Projekt, Bewertung
+- Chronologische Timeline (gruppiert nach Monat/Jahr), Suche & Filter
+- Gemeinsame Erlebnisse im Personenprofil
+- Fotoimport (einzeln/mehrere) aus der iPhone-Mediathek, Vorschaubilder, Vollbildansicht
+  mit Wischgesten, Löschen, Titelbild-/Profilbild-Auswahl
+- EXIF-/GPS-Entfernung durch Neu-Kodierung, optionale Komprimierung
+
+## Phase 4 – Vorlagen, Suche & Filter ⏳
+
+- Vorlageneditor je Projekt (Personen- und Erlebnisvorlage), 14 Feldtypen,
+  Pflichtfeld, Standardwert, Auswahloptionen, Umsortieren
+- Dynamische Formulare und Anzeige der Zusatzfelder; Archivieren statt Löschen
+- Globale Suche (Namen, Spitznamen, Länder, Orte, Projekte, Erlebnisse, Notizen, Zusatzfelder)
+- Kombinierbare Filter und Sortierungen, projektspezifische Suche
+
+## Phase 5 – Statistiken & Länder-Challenge ⏳
+
+- Erweiterbare Statistik-Registry, global und je Projekt
+- Personen nach Ländern, Erlebnisse nach Monat/Jahr, neue Personen je Zeitraum,
+  Häufigkeit gemeinsamer Erlebnisse, Auswertung von Auswahl- und Zahlenfeldern
+- Interaktive Weltkarte (lokale Geometrien, offline), Markierung vertretener Länder,
+  Fortschritt, Listen vertretener/fehlender Länder, Personen pro Land, Auswahl auf der Karte
+- Wählbare Bezugsgröße (195 Staaten / alle 250 Codes)
+
+## Phase 6 – Sicherheit & Backup ⏳
+
+- Einrichtung von PIN + Passwort, Verschlüsselung aktivieren und bestehende Daten migrieren
+- Sperrbildschirm, automatische Sperre (konfigurierbar), manuelle Sperre, Fehlversuchsschutz
+- Modus „Hoher Schutz“ (nur Passwort)
+- Verschlüsseltes Voll-Backup inkl. Fotos, Vorlagen, Einstellungen; Integritätsprüfung,
+  Versionierung, Wiederherstellung mit Sicherheitsabfrage, Anzeige des letzten Backups
+- Speichern über „In Dateien sichern“
+- Entfernen des Entwicklungshinweises – ab hier Nutzung mit echten Daten möglich
+
+## Phase 7 – PWA, Offline & Feinschliff ⏳
+
+- Kostenloses HTTPS-Hosting (z. B. GitHub Pages) und Installationstest auf dem iPhone
+- Offline-Tests, Update-Strategie, Splash-Screens
+- iPhone-Optimierung (Tastatur, Gesten, Haptik-ähnliches Feedback, Performance mit vielen Fotos)
+- Barrierefreiheit (VoiceOver, Dynamic Type), End-to-End-Tests mit Playwright
+- Abschließender Sicherheits-Review
+
+## Ideen für später
+
+- Argon2id über WASM, Jahresrückblick, Geburtstagsübersicht (ohne Benachrichtigungen),
+  Import aus vCard, Druck-/PDF-Export eines Profils, mehrere Sprachen
