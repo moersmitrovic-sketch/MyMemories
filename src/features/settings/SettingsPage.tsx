@@ -6,6 +6,8 @@ import {
   Download,
   FlaskConical,
   HardDrive,
+  Image as ImageIcon,
+  MapPinOff,
   Info,
   KeyRound,
   Lock,
@@ -20,7 +22,8 @@ import { ListGroup, ListRow } from '@/components/ui/ListGroup';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { useTheme } from '@/app/theme';
-import { getSettings } from '@/db/repositories/meta';
+import { getSettings, updateSettings } from '@/db/repositories/meta';
+import { Switch } from '@/components/ui/Switch';
 import { getStorageInfo, deleteAllData } from '@/services/dataManagement';
 import { hasDemoData, loadDemoData, removeDemoData } from '@/services/demo/demoData';
 import { formatBytes, formatRelative } from '@/lib/format';
@@ -54,6 +57,74 @@ export function SettingsPage() {
             ]}
           />
         </div>
+      </ListGroup>
+
+      <ListGroup
+        title="Fotos"
+        footer={
+          settings?.stripImageMetadata === false
+            ? 'Achtung: Bei ausgeschalteter Verkleinerung bleiben Standort- und Kameradaten im Original erhalten.'
+            : 'Fotos werden beim Import lokal neu gespeichert. Dabei werden Standort (GPS) und Kameradaten entfernt.'
+        }
+      >
+        <ListRow
+          icon={ImageIcon}
+          iconClassName="bg-[#e0674f]"
+          label="Fotos verkleinern"
+          trailing={
+            settings && (
+              <Switch
+                label="Fotos verkleinern"
+                checked={settings.imageCompression.enabled}
+                onChange={(enabled) => updateSettings({ imageCompression: { ...settings.imageCompression, enabled } })}
+              />
+            )
+          }
+        />
+        {settings?.imageCompression.enabled && (
+          <div className="space-y-3 border-b border-separator px-4 py-3">
+            <div>
+              <p className="mb-1.5 text-[13px] text-muted">Maximale Kantenlänge</p>
+              <SegmentedControl<string>
+                ariaLabel="Maximale Kantenlänge"
+                value={String(settings.imageCompression.maxDimension)}
+                onChange={(v) => updateSettings({ imageCompression: { ...settings.imageCompression, maxDimension: Number(v) } })}
+                options={[
+                  { value: '1600', label: '1600 px' },
+                  { value: '2048', label: '2048 px' },
+                  { value: '3072', label: '3072 px' },
+                ]}
+              />
+            </div>
+            <div>
+              <p className="mb-1.5 text-[13px] text-muted">Qualität</p>
+              <SegmentedControl<string>
+                ariaLabel="Qualität"
+                value={String(settings.imageCompression.quality)}
+                onChange={(v) => updateSettings({ imageCompression: { ...settings.imageCompression, quality: Number(v) } })}
+                options={[
+                  { value: '0.75', label: 'Kompakt' },
+                  { value: '0.85', label: 'Ausgewogen' },
+                  { value: '0.92', label: 'Hoch' },
+                ]}
+              />
+            </div>
+          </div>
+        )}
+        <ListRow
+          icon={MapPinOff}
+          iconClassName="bg-[#e0674f]"
+          label="Metadaten entfernen"
+          trailing={
+            settings && (
+              <Switch
+                label="Metadaten entfernen"
+                checked={settings.stripImageMetadata}
+                onChange={(stripImageMetadata) => updateSettings({ stripImageMetadata })}
+              />
+            )
+          }
+        />
       </ListGroup>
 
       <ListGroup

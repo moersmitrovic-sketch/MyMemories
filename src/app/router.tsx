@@ -1,5 +1,4 @@
 import { createHashRouter } from 'react-router';
-import { CalendarHeart, CalendarPlus } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { ProjectsPage } from '@/features/projects/ProjectsPage';
@@ -13,7 +12,9 @@ import { SettingsPage } from '@/features/settings/SettingsPage';
 import { DatabasePage } from '@/features/settings/DatabasePage';
 import { InstallGuidePage } from '@/features/settings/InstallGuidePage';
 import { PrivacyPage } from '@/features/settings/PrivacyPage';
-import { PlannedPage } from '@/features/PlannedPage';
+import { ExperiencesPage } from '@/features/experiences/ExperiencesPage';
+import { ExperienceFormPage } from '@/features/experiences/ExperienceFormPage';
+import { ExperienceDetailPage } from '@/features/experiences/ExperienceDetailPage';
 import { NotFoundPage } from '@/features/NotFoundPage';
 import { RouteError } from './RouteError';
 
@@ -36,27 +37,10 @@ export const routes = [
       { path: 'personen/neu', element: <PersonFormPage /> },
       { path: 'personen/:personId', element: <PersonProfilePage /> },
       { path: 'personen/:personId/bearbeiten', element: <PersonFormPage /> },
-      {
-        path: 'erlebnisse',
-        element: (
-          <PlannedPage icon={CalendarHeart} phase={3} title="Erlebnisse" backLabel="Zurück" fallback="/"
-            features={['Chronologische Timeline', 'Suchen und filtern', 'Mehrere Personen pro Erlebnis', 'Bildergalerie mit Vollbildansicht']} />
-        ),
-      },
-      {
-        path: 'erlebnisse/neu',
-        element: (
-          <PlannedPage icon={CalendarPlus} phase={3} title="Neues Erlebnis" backLabel="Zurück" fallback="/"
-            features={['Titel, Datum, Uhrzeit, Ort, Beschreibung', 'Personen und Projekt zuordnen', 'Beliebig viele Bilder, Bewertung', 'Individuelle Zusatzfelder (Phase 4)']} />
-        ),
-      },
-      {
-        path: 'erlebnisse/:experienceId',
-        element: (
-          <PlannedPage icon={CalendarHeart} phase={3} title="Erlebnis" backLabel="Zurück" fallback="/"
-            features={['Detailansicht mit Bildern', 'Beteiligte Personen', 'Bearbeiten und Löschen']} />
-        ),
-      },
+      { path: 'erlebnisse', element: <ExperiencesPage /> },
+      { path: 'erlebnisse/neu', element: <ExperienceFormPage /> },
+      { path: 'erlebnisse/:experienceId', element: <ExperienceDetailPage /> },
+      { path: 'erlebnisse/:experienceId/bearbeiten', element: <ExperienceFormPage /> },
       { path: 'statistiken', element: <StatisticsPage /> },
       { path: 'einstellungen', element: <SettingsPage /> },
       { path: 'einstellungen/datenbank', element: <DatabasePage /> },

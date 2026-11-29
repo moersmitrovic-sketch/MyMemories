@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router';
-import { Archive, ArchiveRestore, CalendarHeart, Layers, Trash2, UserPlus, Users } from 'lucide-react';
+import { Archive, ArchiveRestore, CalendarHeart, CalendarPlus, Layers, Trash2, UserPlus, Users } from 'lucide-react';
 import { NavBar, NavTextButton } from '@/components/ui/NavBar';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -93,12 +93,19 @@ export function ProjectDetailPage() {
                 <UserPlus className="h-5 w-5" /> Person hinzufügen
               </Button>
             </div>
-          ) : detail.experiences.length === 0 ? (
-            <Card>
-              <EmptyState icon={CalendarHeart} title="Noch keine Erlebnisse" description="Erlebnisse lassen sich ab Phase 3 erfassen." />
-            </Card>
           ) : (
-            <ExperienceList experiences={detail.experiences} personsById={detail.personsById} projectsById={detail.projectsById} />
+            <div className="space-y-3">
+              {detail.experiences.length === 0 ? (
+                <Card>
+                  <EmptyState icon={CalendarHeart} title="Noch keine Erlebnisse" description="Halte gemeinsame Momente in diesem Projekt fest." />
+                </Card>
+              ) : (
+                <ExperienceList experiences={detail.experiences} personsById={detail.personsById} projectsById={detail.projectsById} />
+              )}
+              <Button variant="tinted" size="lg" onClick={() => navigate(`/erlebnisse/neu?projekt=${project.id}`)}>
+                <CalendarPlus className="h-5 w-5" /> Erlebnis hinzufügen
+              </Button>
+            </div>
           )}
 
           <ListGroup footer="Archivierte Projekte erscheinen nicht mehr in der Übersicht. Beim Löschen bleiben Personen und Erlebnisse erhalten.">

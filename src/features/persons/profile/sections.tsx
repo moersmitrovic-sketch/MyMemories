@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { CalendarHeart, ChevronRight, Images, Layers, NotebookPen, Star, Trash2, UserRound } from 'lucide-react';
+import { CalendarHeart, CalendarPlus, ChevronRight, Images, Layers, NotebookPen, Star, Trash2, UserRound } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -140,11 +140,22 @@ export function MasterDataSection({ profile }: { profile: PersonProfile }) {
 // ---------------------------------------------------------------------------
 
 export function ExperiencesSection({ profile }: { profile: PersonProfile }) {
+  const addLink = (
+    <Link
+      to={`/erlebnisse/neu?person=${profile.person.id}`}
+      className="flex h-13 items-center justify-center gap-2 rounded-2xl bg-accent/12 text-[17px] font-semibold text-accent active:scale-[0.98]"
+    >
+      <CalendarPlus className="h-5 w-5" /> Erlebnis hinzufügen
+    </Link>
+  );
   if (profile.experiences.length === 0) {
     return (
-      <Card>
-        <EmptyState icon={CalendarHeart} title="Noch keine gemeinsamen Erlebnisse" description="Erlebnisse lassen sich ab Phase 3 erfassen und hier chronologisch nachverfolgen." />
-      </Card>
+      <div className="space-y-4">
+        <Card>
+          <EmptyState icon={CalendarHeart} title="Noch keine gemeinsamen Erlebnisse" description="Halte fest, was ihr zusammen erlebt habt." />
+        </Card>
+        {addLink}
+      </div>
     );
   }
   // Group by year for a timeline feel.
@@ -155,6 +166,7 @@ export function ExperiencesSection({ profile }: { profile: PersonProfile }) {
   }
   return (
     <div className="space-y-6">
+      {addLink}
       {[...byYear].map(([year, experiences]) => (
         <section key={year}>
           <h3 className="mb-2 px-1 text-[20px] font-bold tracking-tight">
