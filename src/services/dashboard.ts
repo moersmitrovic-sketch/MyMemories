@@ -2,8 +2,10 @@ import { db } from '@/db/database';
 import { decodeProjects } from '@/db/repositories/projects';
 import { decodeMembership, decodePerson } from '@/db/repositories/persons';
 import { decodeExperiences } from '@/db/repositories/experiences';
-import { CHALLENGE_COUNTRIES, getCountry } from '@/lib/countries';
-import type { Experience, ID, Membership, Person, Project } from '@/domain/types';
+import { getCountry } from '@/lib/countries';
+import { basisCountries } from './countryChallenge';
+import { getSettings } from '@/db/repositories/meta';
+import type { ChallengeBasis, Experience, ID, Membership, Person, Project } from '@/domain/types';
 
 export interface ProjectSummary {
   project: Project;
@@ -48,7 +50,7 @@ export function representedCountries(persons: Pick<Person, 'countryCode'>[]): Se
 }
 
 /** Pure aggregation – kept free of database access so it is easy to test and reuse. */
-export function buildDashboardSummary(input: DashboardInput): DashboardSummary {
+export function buildDashboardSummary(input: DashboardInput, basis: ChallengeBasis = 'sovereign'): DashboardSummary {
   const activeProjects = input.projects.filter((p) => !p.archived);
 
   const personsPerProject = new Map<ID, Set<ID>>();
@@ -63,12 +65,13 @@ export function buildDashboardSummary(input: DashboardInput): DashboardSummary {
   }
 
   const countries = representedCountries(input.persons);
-  const challengeCodes = new Set(CHALLENGE_COUNTRIES.map((c) => c.code));
+  const base = basisCountries(basis);
+  const challengeCodes = new Set(base.map((c) => c.code));
 
   return {
     challenge: {
       represented: [...countries].filter((code) => challengeCodes.has(code)).length,
-      total: CHALLENGE_COUNTRIES.length,
+      total: base.length,
     },
     totals: {
       persons: input.persons.length,
@@ -95,6 +98,7 @@ export function buildDashboardSummary(input: DashboardInput): DashboardSummary {
  * liveQuery can track them), decryption happens afterwards.
  */
 export async function loadDashboardSummary(): Promise<DashboardSummary> {
+  const settings = await getSettings();
   const [projectRecords, personRecords, membershipRecords, experienceRecords, links] = await Promise.all([
     db.projects.toArray(),
     db.persons.toArray(),
@@ -108,5 +112,5 @@ export async function loadDashboardSummary(): Promise<DashboardSummary> {
     Promise.all(membershipRecords.map(decodeMembership)),
     decodeExperiences(experienceRecords, links),
   ]);
-  return buildDashboardSummary({ projects, persons, memberships, experiences });
+  return buildDashboardSummary({ projects, persons, memberships, experiences }, settings.challengeBasis);
 }

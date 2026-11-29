@@ -192,6 +192,8 @@ export interface Photo extends PhotoMeta {
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+export type ChallengeBasis = 'sovereign' | 'all';
+
 export interface AppSettings {
   /** Minutes of inactivity until the app locks (0 = only manual lock). */
   autoLockMinutes: number;
@@ -202,6 +204,8 @@ export interface AppSettings {
   };
   stripImageMetadata: boolean;
   lastBackupAt: Timestamp | null;
+  /** Reference set of the country challenge: 195 states or all 250 codes incl. territories. */
+  challengeBasis: ChallengeBasis;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -209,6 +213,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   imageCompression: { enabled: true, maxDimension: 2048, quality: 0.85 },
   stripImageMetadata: true,
   lastBackupAt: null,
+  challengeBasis: 'sovereign',
 };
 
 export function personDisplayName(person: Pick<PersonData, 'firstName' | 'lastName' | 'nickname'>): string {
