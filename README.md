@@ -12,7 +12,7 @@ Länder-Challenge. Alle Daten bleiben auf deinem Gerät.
 - 🇩🇪 Deutsche Oberfläche, Light & Dark Mode, für das iPhone optimiert
 - 💸 Keine Kosten – nur kostenlose Open-Source-Bausteine
 
-> ⚠️ **Entwicklungsstand: Phase 3 von 7.** PIN-Schutz, Verschlüsselung und Backups folgen in
+> ⚠️ **Entwicklungsstand: Phase 4 von 7.** PIN-Schutz, Verschlüsselung und Backups folgen in
 > Phase 6. **Bis dahin bitte ausschließlich synthetische Testdaten verwenden** (in der App über
 > „Demo-Daten laden“).
 
@@ -25,7 +25,7 @@ Länder-Challenge. Alle Daten bleiben auf deinem Gerät.
 | Datenbankmodell mit Migrationen, verschlüsselungsfähiges Speicherformat | ✅ Phase 1 |
 | Projekte & Personen verwalten, Personenprofile, Fotoimport (ohne GPS/EXIF), Export einer Person | ✅ Phase 2 |
 | Erlebnisse, Timeline mit Suche & Filtern, Fotoverwaltung, Bildeinstellungen | ✅ Phase 3 |
-| Individuelle Vorlagen, Suche & Filter | Phase 4 |
+| Individuelle Vorlagen (14 Feldtypen), globale Suche, Filter & Sortierungen | ✅ Phase 4 |
 | Statistiken & Länder-Challenge mit Weltkarte | Phase 5 |
 | PIN, Verschlüsselung, Backup & Wiederherstellung | Phase 6 |
 | Hosting, Offline-Feinschliff, iPhone-Tests | Phase 7 |
@@ -44,7 +44,7 @@ Dann in der Eingabeaufforderung oder PowerShell:
 ```powershell
 git clone <URL-deines-Repositories>
 cd MyMemories
-git checkout claude/mymemories-phase-1-gb4nlt   # Entwicklungsbranch (enthält Phase 1–3)
+git checkout claude/mymemories-phase-1-gb4nlt   # Entwicklungsbranch (enthält Phase 1–4)
 npm install
 npm run dev
 ```

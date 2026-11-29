@@ -210,6 +210,8 @@ Hash-Routing (`/#/…`), deutsche Pfade:
 | `/projekte`, `/projekte/neu`, `/projekte/:id`, `/projekte/:id/bearbeiten` | Projekte | Phase 2 ✅ |
 | `/personen`, `/personen/neu`, `/personen/:id?bereich=…`, `/personen/:id/bearbeiten` | Personen & Profil | Phase 2 ✅ |
 | `/erlebnisse`, `/erlebnisse/neu?person=…&projekt=…`, `/erlebnisse/:id`, `/erlebnisse/:id/bearbeiten` | Timeline & Erlebnisse | Phase 3 ✅ |
+| `/projekte/:id/vorlagen?art=person|erlebnis`, `/projekte/:id/vorlagen/:art/:feldId` | Vorlageneditor | Phase 4 ✅ |
+| `/suche?q=…`                  | Globale Suche                           | Phase 4 ✅ |
 | `/statistiken`                | Statistiken & Länder-Challenge          | Phase 5  |
 | `/einstellungen` (+ `/datenbank`, `/installation`, `/datenschutz`) | Einstellungen | Phase 1 ✅ |
 
@@ -264,3 +266,23 @@ abgeleiteten Schlüssel verpackt wird; strenge CSP ohne externe Ursprünge.
   Zusatzfelder und die globale Suche.
 - **Neue UI-Bausteine:** `StarRating`, `Switch`, `PersonPickerSheet`, `OptionPickerSheet`,
   `PhotoDraftGrid`, `TimelineCard`; `DateRow` unterstützt jetzt auch Uhrzeiten.
+
+## 13. Phase 4 – Vorlagen, Zusatzfelder & Suche
+
+- **Feldlogik** (`src/domain/fields.ts`, rein funktional): Typ-Metadaten, Standardwerte,
+  Validierung je Typ, deutsche Formatierung (Optionen → Beschriftung, Länder → Name),
+  Suchtext und Filtervergleich. Zahlen werden deutsch oder international eingegeben („21,1“).
+- **Wertablage:** Personenfelder liegen projektspezifisch in `memberships.payload.customValues`,
+  Erlebnisfelder in `experiences.payload.customValues` – immer verschlüsselbar, immer über die
+  unveränderliche `FieldDefinition.id` referenziert.
+- **Datenerhalt:** Speichern führt neue Werte mit vorhandenen zusammen (Werte archivierter Felder oder
+  anderer Projekte bleiben erhalten). Der Feldtyp ist nach dem Anlegen fest. Bereits gespeicherte
+  Optionen werden archiviert, neu angelegte, noch nie gespeicherte Optionen dürfen entfallen.
+- **Formular-Bausteine:** `CustomFieldInput`/`CustomFieldsSection` rendern alle 14 Typen,
+  `CustomFieldValues` zeigt Werte inkl. archivierter Felder an.
+- **Suche** (`src/services/search.ts`): `searchAll` prüft je Datensatz benannte Abschnitte
+  (Name, Notizen, Zusatzfeld-Namen …); alle Suchbegriffe müssen vorkommen (UND), akzentunabhängig.
+  Treffer im Hauptabschnitt (Name/Titel) werden höher gewichtet. `filterPersons`,
+  `filterProjectPersons`/`filterProjectExperiences` kombinieren Suche, Filter und Sortierung.
+- Die Suche läuft vollständig im Speicher nach dem Entschlüsseln – es gibt bewusst keinen
+  unverschlüsselten Suchindex in IndexedDB.

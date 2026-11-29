@@ -53,15 +53,24 @@ Status: ✅ erledigt · 🔜 nächste Phase · ⏳ geplant
 - ✅ Einstellungen: Fotos verkleinern (1600/2048/3072 px), Qualität, Metadaten entfernen
 - ✅ Synthetische Demo-Erlebnisse mit generierten Bildern und Ländern
 
-## Phase 4 – Vorlagen, Suche & Filter 🔜
+## Phase 4 – Vorlagen, Suche & Filter ✅
 
-- Vorlageneditor je Projekt (Personen- und Erlebnisvorlage), 14 Feldtypen,
-  Pflichtfeld, Standardwert, Auswahloptionen, Umsortieren
-- Dynamische Formulare und Anzeige der Zusatzfelder; Archivieren statt Löschen
-- Globale Suche (Namen, Spitznamen, Länder, Orte, Projekte, Erlebnisse, Notizen, Zusatzfelder)
-- Kombinierbare Filter und Sortierungen, projektspezifische Suche
+- ✅ Vorlageneditor je Projekt mit zwei unabhängigen Vorlagen (Personenprofil, Erlebnis)
+- ✅ Alle 14 Feldtypen: Kurztext, Langtext, Zahl, Datum, Datum & Uhrzeit, Einfach-/Mehrfachauswahl,
+  Ja/Nein, Telefon, E-Mail, Website, Bewertung, Land, Ort
+- ✅ Name, Beschreibung (als Hinweis im Formular), Pflichtfeld, Standardwert, Auswahloptionen;
+  Felder umsortieren; Validierung (eindeutige Namen und Optionen)
+- ✅ Datenerhalt: Feldtyp ist nach dem Anlegen fest; Felder und gespeicherte Optionen werden
+  archiviert statt gelöscht und lassen sich wiederherstellen; Werte archivierter Felder bleiben sichtbar
+- ✅ Dynamische Formulare: projektspezifische Personenfelder je zugeordnetem Projekt,
+  Erlebnisfelder je Projekt; Standardwerte, Pflichtfeldprüfung; Anzeige in Profil und Erlebnis-Detail
+- ✅ Globale Suche (`/suche`) über Namen, Spitznamen, Länder, Orte, Projekte, Erlebnisse, Notizen,
+  Projektnotizen und Zusatzfelder (inkl. archivierter) mit „Treffer in …“ und Relevanz-Sortierung
+- ✅ Personen: kombinierbare Filter (Projekt, Land, Einwilligung) und 4 Sortierungen
+- ✅ Projekte: Suche im Projekt, Filter nach Auswahl- und Ja/Nein-Zusatzfeldern, Sortierung
+- ✅ Demo-Projekte mit Beispiel-Vorlagen und synthetischen Werten
 
-## Phase 5 – Statistiken & Länder-Challenge ⏳
+## Phase 5 – Statistiken & Länder-Challenge 🔜
 
 - Erweiterbare Statistik-Registry, global und je Projekt
 - Personen nach Ländern, Erlebnisse nach Monat/Jahr, neue Personen je Zeitraum,
