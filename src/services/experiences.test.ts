@@ -46,7 +46,7 @@ describe('validation', () => {
 });
 
 describe('filtering & grouping', () => {
-  const lena: Person = { ...emptyPersonData(), id: 'p1', firstName: 'Lena', lastName: 'Muster', createdAt: 0, updatedAt: 0 };
+  const lena: Person = { ...emptyPersonData(), id: 'p1', name: 'Lena Muster', createdAt: 0, updatedAt: 0 };
   const travel: Project = { id: 'r', name: 'Reisen', description: '', icon: 'plane', color: 'sand', coverPhotoId: null, sortOrder: 0, archived: false, createdAt: 0, updatedAt: 0 };
   const lookup = { personsById: new Map([[lena.id, lena]]), projectsById: new Map([[travel.id, travel]]) };
   const list = [
@@ -91,8 +91,8 @@ describe('filtering & grouping', () => {
 describe('saveExperience', () => {
   it('creates and updates experiences with persons, project and photo changes', async () => {
     const project = await createProject({ name: 'Reisen', description: '', icon: 'plane', color: 'sand', coverPhotoId: null });
-    const a = await createPerson({ ...emptyPersonData(), firstName: 'A' });
-    const b = await createPerson({ ...emptyPersonData(), firstName: 'B' });
+    const a = await createPerson({ ...emptyPersonData(), name: 'A' });
+    const b = await createPerson({ ...emptyPersonData(), name: 'B' });
     const id = await saveExperience(null, {
       data: { ...base, title: 'Lissabon', date: '2025-04-02', rating: 4 },
       projectId: project.id,
@@ -112,7 +112,7 @@ describe('saveExperience', () => {
     });
     const detail = (await loadExperienceDetail(id))!;
     expect(detail.experience).toMatchObject({ title: 'Lissabon & Porto', rating: 5, projectId: null });
-    expect(detail.persons.map((p) => p.firstName)).toEqual(['A', 'B']);
+    expect(detail.persons.map((p) => p.name)).toEqual(['A', 'B']);
     expect(detail.photos.map((p) => p.id)).toEqual([p2]);
   });
 
@@ -134,7 +134,7 @@ describe('saveExperience', () => {
   });
 
   it('loads the timeline index', async () => {
-    await createPerson({ ...emptyPersonData(), firstName: 'Zed' });
+    await createPerson({ ...emptyPersonData(), name: 'Zed' });
     await saveExperience(null, { data: { ...base, title: 'Alt', date: '2020-01-01' }, projectId: null, personIds: [], newPhotos: [], removedPhotoIds: [] });
     await saveExperience(null, { data: { ...base, title: 'Neu', date: '2025-01-01' }, projectId: null, personIds: [], newPhotos: [], removedPhotoIds: [] });
     const index = await loadExperienceIndex();

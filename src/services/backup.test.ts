@@ -14,7 +14,7 @@ const BACKUP_PASSWORD = 'Backup-Passwort-Lang-2026';
 async function snapshot() {
   const data = await loadSearchData();
   return {
-    persons: data.persons.map((p) => `${p.firstName} ${p.lastName} ${p.countryCode}`).sort(),
+    persons: data.persons.map((p) => `${p.name} ${p.age} ${p.countryCode}`).sort(),
     experiences: data.experiences.map((e) => `${e.title} ${e.date} ${e.personIds.length} ${JSON.stringify(e.customValues)}`).sort(),
     projects: data.projects.map((p) => p.name).sort(),
     memberships: data.memberships.length,

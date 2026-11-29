@@ -8,7 +8,7 @@ import { emptyPersonData, type Experience, type Person, type Project } from '@/d
 const person = (id: string, countryCode: string | null, updatedAt: number): Person => ({
   ...emptyPersonData(),
   id,
-  firstName: id,
+  name: id,
   countryCode,
   createdAt: 0,
   updatedAt,

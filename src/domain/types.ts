@@ -100,20 +100,34 @@ export interface Project extends ProjectData {
 export type ConsentStatus = 'unknown' | 'given' | 'not-required';
 
 export interface PersonData {
-  firstName: string;
-  lastName: string;
+  /** Full name as one field (since 1.1) */
+  name: string;
   nickname: string;
-  birthday: IsoDate | null;
+  /** Age in years at the time it was entered (since 1.1; replaces the birthday) */
+  age: number | null;
+  /** Date the age was entered – the displayed age is advanced from here once a year. */
+  ageRecordedOn: IsoDate | null;
   /** ISO 3166-1 alpha-2 */
   countryCode: string | null;
-  city: string;
   phone: string;
-  email: string;
   metDate: IsoDate | null;
   metPlace: string;
   notes: string;
   profilePhotoId: ID | null;
   consent: ConsentStatus;
+  /**
+   * Values of fields that are no longer edited (data model 1.0: first/last name, birthday,
+   * city, e-mail). They are kept so that updates never lose data, and included in exports.
+   */
+  legacy?: LegacyPersonFields;
+}
+
+export interface LegacyPersonFields {
+  firstName?: string;
+  lastName?: string;
+  birthday?: IsoDate;
+  city?: string;
+  email?: string;
 }
 
 export interface Person extends PersonData {
@@ -216,21 +230,23 @@ export const DEFAULT_SETTINGS: AppSettings = {
   challengeBasis: 'sovereign',
 };
 
-export function personDisplayName(person: Pick<PersonData, 'firstName' | 'lastName' | 'nickname'>): string {
-  const full = [person.firstName, person.lastName].filter((p) => p.trim()).join(' ');
-  return full || person.nickname || 'Unbenannte Person';
+export function personDisplayName(person: Pick<PersonData, 'name' | 'nickname'>): string {
+  return person.name.trim() || person.nickname.trim() || 'Unbenannte Person';
+}
+
+/** Short form for compact places (avatars rows, chips): first word of the name or the nickname. */
+export function personShortName(person: Pick<PersonData, 'name' | 'nickname'>): string {
+  return person.nickname.trim() || person.name.trim().split(/\s+/)[0] || 'Unbenannt';
 }
 
 export function emptyPersonData(): PersonData {
   return {
-    firstName: '',
-    lastName: '',
+    name: '',
     nickname: '',
-    birthday: null,
+    age: null,
+    ageRecordedOn: null,
     countryCode: null,
-    city: '',
     phone: '',
-    email: '',
     metDate: null,
     metPlace: '',
     notes: '',

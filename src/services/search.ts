@@ -93,13 +93,12 @@ function customSections(fields: FieldDefinition[], values: CustomValues): Sectio
 
 function personSections(person: Person, memberships: Membership[], data: Pick<SearchData, 'templates' | 'projectsById'>): Section[] {
   const sections: Section[] = [
-    ['Name', `${person.firstName} ${person.lastName}`],
+    ['Name', person.name],
     ['Spitzname', person.nickname],
     ['Land', getCountry(person.countryCode)?.name ?? ''],
-    ['Wohnort', person.city],
     ['Kennenlernort', person.metPlace],
     ['Notizen', person.notes],
-    ['E-Mail', person.email],
+    ['Telefon', person.phone],
   ];
   for (const m of memberships) {
     const project = data.projectsById.get(m.projectId);

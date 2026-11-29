@@ -8,7 +8,7 @@ import { emptyPersonData, type Person, type Template } from '@/domain/types';
 import worldMap from '@/data/world-map.json';
 import { CHALLENGE_COUNTRIES, COUNTRIES } from '@/lib/countries';
 
-const person = (id: string, countryCode: string | null): Person => ({ ...emptyPersonData(), id, firstName: id, countryCode, createdAt: 0, updatedAt: 0 });
+const person = (id: string, countryCode: string | null): Person => ({ ...emptyPersonData(), id, name: id, countryCode, createdAt: 0, updatedAt: 0 });
 
 describe('time series', () => {
   it('builds 12 monthly columns ending with the current month', () => {
