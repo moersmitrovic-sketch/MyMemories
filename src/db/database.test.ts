@@ -68,7 +68,7 @@ describe('projects', () => {
 
   it('deleting a project keeps persons and detaches experiences', async () => {
     const p = await createProject(project('Familie'));
-    const person = await createPerson({ ...emptyPersonData(), firstName: 'Testa' }, [p.id]);
+    const person = await createPerson({ ...emptyPersonData(), name: 'Testa' }, [p.id]);
     const exp = await createExperience(experience('Fest', '2025-05-01'), { projectId: p.id, personIds: [person.id] });
     await deleteProject(p.id);
     expect(await listPersons()).toHaveLength(1);
@@ -82,18 +82,18 @@ describe('persons', () => {
   it('stores master data once and links multiple projects', async () => {
     const a = await createProject(project('A'));
     const b = await createProject(project('B'));
-    const person = await createPerson({ ...emptyPersonData(), firstName: 'Mia', countryCode: 'PT' }, [a.id]);
+    const person = await createPerson({ ...emptyPersonData(), name: 'Mia', countryCode: 'PT' }, [a.id]);
     await addPersonToProject(person.id, b.id);
     await addPersonToProject(person.id, b.id); // idempotent
     expect(await db.persons.count()).toBe(1);
     expect((await listMemberships({ personId: person.id })).map((m) => m.projectId).sort()).toEqual([a.id, b.id].sort());
 
     await updatePerson(person.id, { nickname: 'Mimi' });
-    expect((await listPersons())[0]).toMatchObject({ firstName: 'Mia', nickname: 'Mimi', countryCode: 'PT' });
+    expect((await listPersons())[0]).toMatchObject({ name: 'Mia', nickname: 'Mimi', countryCode: 'PT' });
   });
 
   it('deletes a person completely (links and photos)', async () => {
-    const person = await createPerson({ ...emptyPersonData(), firstName: 'Weg' });
+    const person = await createPerson({ ...emptyPersonData(), name: 'Weg' });
     const exp = await createExperience(experience('X', '2025-01-01'), { personIds: [person.id] });
     await addPhoto({
       ownerType: 'person',
@@ -112,8 +112,8 @@ describe('persons', () => {
 
 describe('experiences', () => {
   it('links multiple persons and sorts chronologically', async () => {
-    const p1 = await createPerson({ ...emptyPersonData(), firstName: 'Eins' });
-    const p2 = await createPerson({ ...emptyPersonData(), firstName: 'Zwei' });
+    const p1 = await createPerson({ ...emptyPersonData(), name: 'Eins' });
+    const p2 = await createPerson({ ...emptyPersonData(), name: 'Zwei' });
     await createExperience(experience('Alt', '2023-01-01'), { personIds: [p1.id] });
     const neu = await createExperience(experience('Neu', '2025-06-01'), { personIds: [p1.id, p2.id] });
     expect((await listExperiences()).map((e) => e.title)).toEqual(['Neu', 'Alt']);
@@ -169,17 +169,17 @@ describe('photos', () => {
 describe('encryption readiness', () => {
   it('stores no readable personal content once a data key is active', async () => {
     setCodecKey(await generateDataKey());
-    const person = await createPerson({ ...emptyPersonData(), firstName: 'Verschlüsselt', city: 'Geheimstadt' });
+    const person = await createPerson({ ...emptyPersonData(), name: 'Verschlüsselt', notes: 'Geheimstadt' });
     const raw = await db.persons.get(person.id);
     expect(raw?.payload.enc).toBe('aes-gcm');
     expect(JSON.stringify(raw)).not.toContain('Geheimstadt');
-    expect((await listPersons())[0]?.city).toBe('Geheimstadt');
+    expect((await listPersons())[0]?.notes).toBe('Geheimstadt');
   });
 
   it('reads previously unencrypted records after encryption was enabled', async () => {
-    await createPerson({ ...emptyPersonData(), firstName: 'Alt' });
+    await createPerson({ ...emptyPersonData(), name: 'Alt' });
     setCodecKey(await generateDataKey());
-    expect((await listPersons())[0]?.firstName).toBe('Alt');
+    expect((await listPersons())[0]?.name).toBe('Alt');
   });
 });
 

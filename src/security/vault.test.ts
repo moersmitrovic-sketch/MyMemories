@@ -116,10 +116,10 @@ describe('vault', () => {
     // Simulate unencrypted records written by an interrupted migration / older version.
     const config = (await db.meta.get('security'))!.value as Record<string, unknown>;
     await db.meta.put({ key: 'security', value: { ...config, encryptionComplete: false } });
-    await db.persons.add({ id: 'legacy', createdAt: 0, updatedAt: 0, payload: { enc: 'none', data: { firstName: 'Alt' } as never } });
+    await db.persons.add({ id: 'legacy', createdAt: 0, updatedAt: 0, payload: { enc: 'none', data: { name: 'Alt' } as never } });
     await initVault();
     await unlock('password', PASSWORD);
     expect(await countUnencrypted()).toBe(0);
-    expect((await listPersons()).map((p) => p.firstName)).toContain('Alt');
+    expect((await listPersons()).map((p) => p.name)).toContain('Alt');
   });
 });

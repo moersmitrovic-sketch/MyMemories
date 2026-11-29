@@ -117,6 +117,14 @@ Status: ✅ erledigt · 🔜 nächste Phase · ⏳ geplant
   Clickjacking, Barrierefreiheit), auch in der CI
 - ✅ Abschließende Sicherheitsprüfung (siehe SECURITY.md → Abschlussprüfung)
 
+## Version 1.1 – Personen vereinfacht ✅
+
+- ✅ Ein Namensfeld statt Vor- und Nachname
+- ✅ Alter statt Geburtstag (wird jährlich automatisch fortgeschrieben)
+- ✅ Herkunft & Kontakt: nur Land und Telefon
+- ✅ Mehrere Fotos direkt beim Anlegen/Bearbeiten, erstes Foto = Profilbild
+- ✅ Bestehende Personen werden automatisch umgewandelt, alte Angaben bleiben als „Frühere Angaben“ erhalten
+
 ## Ideen für später
 
 - Argon2id über WASM, Jahresrückblick, Geburtstagsübersicht (ohne Benachrichtigungen),

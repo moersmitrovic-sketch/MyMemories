@@ -78,6 +78,40 @@ test('backup: download, wipe and restore', async ({ page }, testInfo) => {
   await expect(page.getByRole('link', { name: /26\s*Personen/ })).toBeVisible();
 });
 
+test('person form: several photos at once, second one becomes the profile photo', async ({ page }) => {
+  await page.goto('./');
+  // Three small JPEGs in different colours, created in the browser.
+  const jpegs = await page.evaluate(async () => {
+    const out: number[][] = [];
+    for (const color of ['#d33', '#3a3', '#33d']) {
+      const c = document.createElement('canvas');
+      c.width = 600;
+      c.height = 400;
+      const g = c.getContext('2d')!;
+      g.fillStyle = color;
+      g.fillRect(0, 0, 600, 400);
+      const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/jpeg', 0.9));
+      out.push([...new Uint8Array(await blob.arrayBuffer())]);
+    }
+    return out;
+  });
+  await page.goto('./#/personen/neu');
+  await page.getByLabel('Name', { exact: true }).fill('Foto Testperson');
+  await page.getByLabel('Alter').fill('29');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: /Fotos auswählen/ }).click()]);
+  expect(chooser.isMultiple()).toBe(true);
+  await chooser.setFiles(jpegs.map((bytes, i) => ({ name: `IMG_${i}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(bytes) })));
+  await expect(page.getByRole('button', { name: /Foto 1 \(Profilbild\)/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Foto 2 als Profilbild' }).click();
+  await page.getByRole('button', { name: 'Sichern' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Foto Testperson' })).toBeVisible();
+  await expect(page.getByText('29 Jahre').first()).toBeVisible();
+  await page.getByRole('tab', { name: /Fotos/ }).click();
+  await expect(page.getByRole('button', { name: /Foto \d öffnen/ })).toHaveCount(3);
+  await expect(page.getByText('Profilbild', { exact: true })).toHaveCount(1);
+});
+
 test('refuses to run inside a frame (clickjacking protection)', async ({ page, baseURL }) => {
   // A page that embeds the app. (Cross-origin local frames are blocked by the test sandbox,
   // so a same-origin host page is used – the frame check in public/theme-init.js is identical.)
