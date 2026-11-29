@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dev-dist/
+*.tsbuildinfo
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment & secrets – never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Personal data – never commit real backups, exports or photos
+*.mymemories
+*.mmbackup
+backups/
+exports/
+personal/
+private/
+
+# Test artifacts
+test-results/
+playwright-report/
+screenshots/
+
+# Editors & OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
