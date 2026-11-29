@@ -21,7 +21,7 @@ import { updatePhotoMeta } from '@/db/repositories/photos';
 import { addExperiencePhotos, loadExperienceDetail, moveExperiencePhoto, removeExperiencePhoto } from '@/services/experiences';
 import { ImageImportError } from '@/services/images';
 import { getProjectColor } from '@/domain/projectAppearance';
-import { personDisplayName, type ID } from '@/domain/types';
+import { personShortName, personDisplayName, type ID } from '@/domain/types';
 import { getCountry } from '@/lib/countries';
 import { parseIsoDate, plural } from '@/lib/format';
 
@@ -132,8 +132,8 @@ export function ExperienceDetailPage() {
             <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-1 scrollbar-none">
               {persons.map((p) => (
                 <Link key={p.id} to={`/personen/${p.id}`} className="flex w-[72px] shrink-0 flex-col items-center text-center active:scale-95">
-                  <Avatar photoId={p.profilePhotoId} firstName={p.firstName || p.nickname} lastName={p.lastName} className="h-[64px] w-[64px] text-[64px] shadow-card" />
-                  <span className="mt-1.5 w-full truncate text-[13px] font-medium">{p.firstName || personDisplayName(p)}</span>
+                  <Avatar photoId={p.profilePhotoId} name={personDisplayName(p)} className="h-[64px] w-[64px] text-[64px] shadow-card" />
+                  <span className="mt-1.5 w-full truncate text-[13px] font-medium">{personShortName(p)}</span>
                 </Link>
               ))}
             </div>

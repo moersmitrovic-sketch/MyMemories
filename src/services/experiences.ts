@@ -248,7 +248,7 @@ export function filterExperiences(
           e.projectId ? searchTextOf(lookup.templates?.get(`${e.projectId}:experience`)?.fields ?? [], e.customValues) : '',
           ...e.personIds.map((id) => {
             const p = lookup.personsById.get(id);
-            return p ? `${p.firstName} ${p.lastName} ${p.nickname}` : '';
+            return p ? `${p.name} ${p.nickname}` : '';
           }),
         ].join(' '),
       );

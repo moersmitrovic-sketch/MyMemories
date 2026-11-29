@@ -5,12 +5,12 @@ import type { ID } from '@/domain/types';
 
 interface AvatarProps {
   photoId: ID | null;
-  firstName: string;
-  lastName?: string;
+  /** Display name – the initials of the first two words are used as fallback. */
+  name: string;
   className?: string;
 }
 
-export function Avatar({ photoId, firstName, lastName, className }: AvatarProps) {
+export function Avatar({ photoId, name, className }: AvatarProps) {
   const fallback = (
     <div
       className={cn(
@@ -19,7 +19,7 @@ export function Avatar({ photoId, firstName, lastName, className }: AvatarProps)
       )}
       aria-hidden
     >
-      <span className="text-[0.38em] leading-none">{initials(firstName, lastName) || '?'}</span>
+      <span className="text-[0.38em] leading-none">{initials(...name.trim().split(/\s+/)) || '?'}</span>
     </div>
   );
   return (

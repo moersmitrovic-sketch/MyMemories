@@ -344,3 +344,20 @@ abgeleiteten Schlüssel verpackt wird; strenge CSP ohne externe Ursprünge.
   `@axe-core/playwright` (MPL-2.0) – nur für Tests, nicht im App-Bundle.
 - **Farbkontraste:** `--muted` #636366, `--accent` #0057cc / `--accent-solid` für gefüllte Flächen,
   `--danger` #c62828 (hell) – alle Texte ≥ 4,5 : 1.
+
+## 17. Version 1.1 – vereinfachtes Personenmodell
+
+- **Felder:** ein Feld `name` statt Vor-/Nachname; `age` + `ageRecordedOn` statt Geburtstag
+  (das angezeigte Alter wird ab dem Erfassungsdatum jährlich fortgeschrieben, `currentAge()`);
+  Herkunft & Kontakt nur noch Land und Telefon. Spitzname, Kennenlernen, Notizen, Einwilligung,
+  Projekte und Zusatzfelder bleiben.
+- **Migration beim Lesen** (`src/domain/person.ts → normalizePersonData`): Personen-Payloads können
+  verschlüsselt sein, daher wandelt nicht ein Dexie-Upgrade, sondern jeder Lesezugriff alte
+  Datensätze um. Vor-/Nachname → `name`; Geburtstag → Alter 0 am Geburtstag (ergibt jedes Jahr das
+  exakte Alter); Wohnort, E-Mail, Vor-/Nachname und Geburtstag bleiben unverändert unter `legacy`
+  erhalten, erscheinen im Profil unter „Frühere Angaben“ und im Export. Beim nächsten Speichern
+  wird das neue Format geschrieben. Kein Wert geht verloren.
+- **Fotos im Formular:** `OrderedPhotoPicker` nimmt mehrere Fotos auf einmal an; das erste ist das
+  Profilbild, Antippen eines anderen macht es zum Profilbild. Neue Dateien werden erst beim
+  Speichern importiert (EXIF/GPS-Entfernung), entfernte gespeicherte Fotos dann gelöscht.
+- **Export einer Person:** Formatversion 2 (`name`, `age`, `currentAge`, `legacy`).

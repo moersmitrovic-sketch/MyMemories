@@ -125,14 +125,12 @@ export async function loadDemoData(now: number = Date.now()): Promise<number> {
     const person = await createPerson(
       {
         ...emptyPersonData(),
-        firstName,
-        lastName,
+        name: `${firstName} ${lastName}`,
         nickname: NICKNAMES[firstName] ?? '',
-        birthday: toIsoDate(new Date(rand.int(1965, 2004), rand.int(0, 11), rand.int(1, 28))),
+        age: rand.int(19, 62),
+        ageRecordedOn: toIsoDate(new Date(now)),
         countryCode: rand.chance(0.92) ? place.code : null,
-        city: place.city,
         phone: `+49 151 ${rand.int(1000000, 9999999)}`,
-        email: `${firstName.toLowerCase()}@example.com`,
         metDate,
         metPlace: place.city,
         notes: 'Synthetischer Testdatensatz.',

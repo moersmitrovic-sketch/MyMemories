@@ -5,10 +5,12 @@ import { UserRound } from 'lucide-react';
 import { NavBar, NavTextButton } from '@/components/ui/NavBar';
 import { ChoiceChips, DateRow, FormSection, PickerRow, TextAreaRow, TextRow } from '@/components/form/FormFields';
 import { CountryPickerSheet } from '@/components/form/CountryPickerSheet';
-import { ImagePicker } from '@/components/form/ImagePicker';
+import { OrderedPhotoPicker } from '@/components/form/OrderedPhotoPicker';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { getPerson, listMemberships } from '@/db/repositories/persons';
+import { listPhotosOfOwner } from '@/db/repositories/photos';
+import { currentAge, MAX_AGE } from '@/domain/person';
 import { indexTemplates, listTemplates, templateKey } from '@/db/repositories/templates';
 import { CustomFieldsSection } from '@/components/form/CustomFields';
 import { initialValues, validateCustomValues } from '@/domain/fields';
@@ -17,15 +19,20 @@ import { getProjectColor } from '@/domain/projectAppearance';
 import { emptyPersonData, type ConsentStatus, type CustomValues, type ID, type PersonData } from '@/domain/types';
 import { getCountry } from '@/lib/countries';
 import { toIsoDate } from '@/lib/format';
-import { savePerson, validatePersonData } from '@/services/persons';
+import { savePerson, validatePersonData, type PhotoDraftItem } from '@/services/persons';
 import { ImageImportError } from '@/services/images';
 import { useGoBack } from '@/hooks/useGoBack';
 
-type Draft = Omit<PersonData, 'profilePhotoId'>;
+type Draft = Omit<PersonData, 'profilePhotoId' | 'legacy'>;
 
 function emptyDraft(): Draft {
   const { profilePhotoId: _p, ...data } = emptyPersonData();
   return data;
+}
+
+function parseAge(text: string): number | null {
+  const trimmed = text.trim();
+  return trimmed ? Number(trimmed) : null;
 }
 
 const CONSENT_FOOTER: Record<ConsentStatus, string> = {
@@ -47,8 +54,12 @@ export function PersonFormPage() {
     const preselected = personId ? null : searchParams.get('projekt');
     return preselected ? [preselected] : [];
   });
-  const [profilePhotoId, setProfilePhotoId] = useState<ID | null>(null);
-  const [photo, setPhoto] = useState<File | null | undefined>(undefined);
+  const [photos, setPhotos] = useState<PhotoDraftItem[]>([]);
+  const [photosChanged, setPhotosChanged] = useState(false);
+  const [removedPhotoIds, setRemovedPhotoIds] = useState<ID[]>([]);
+  const [ageText, setAgeText] = useState('');
+  /** Age as shown when the form was opened – unchanged ages keep their original reference date. */
+  const [initialAge, setInitialAge] = useState<number | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [countryOpen, setCountryOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -57,12 +68,17 @@ export function PersonFormPage() {
   useEffect(() => {
     if (!personId) return;
     let active = true;
-    void Promise.all([getPerson(personId), listMemberships({ personId })]).then(([person, memberships]) => {
+    void Promise.all([getPerson(personId), listMemberships({ personId }), listPhotosOfOwner('person', personId)]).then(([person, memberships, stored]) => {
       if (!active) return;
       if (!person) return setNotFound(true);
-      const { id: _id, createdAt: _c, updatedAt: _u, profilePhotoId, ...data } = person;
+      const { id: _id, createdAt: _c, updatedAt: _u, profilePhotoId, legacy: _legacy, ...data } = person;
       setDraft(data);
-      setProfilePhotoId(profilePhotoId);
+      const age = currentAge(person);
+      setInitialAge(age);
+      setAgeText(age === null ? '' : String(age));
+      // Profile photo first, then the others in the order they were added.
+      const ordered = [...stored].sort((a, b) => Number(b.id === profilePhotoId) - Number(a.id === profilePhotoId));
+      setPhotos(ordered.map((p) => ({ kind: 'existing', id: p.id })));
       setProjectIds(memberships.map((m) => m.projectId));
       setProjectValues(Object.fromEntries(memberships.map((m) => [m.projectId, m.customValues])));
     });
@@ -82,15 +98,16 @@ export function PersonFormPage() {
 
   const save = async () => {
     if (!draft) return;
+    const age = parseAge(ageText);
+    const ageUnchanged = age === initialAge && personId;
     const trimmed: Draft = {
       ...draft,
-      firstName: draft.firstName.trim(),
-      lastName: draft.lastName.trim(),
+      name: draft.name.trim().replace(/\s+/g, ' '),
       nickname: draft.nickname.trim(),
-      city: draft.city.trim(),
       phone: draft.phone.trim(),
-      email: draft.email.trim(),
       metPlace: draft.metPlace.trim(),
+      age: ageUnchanged ? draft.age : age,
+      ageRecordedOn: ageUnchanged ? draft.ageRecordedOn : age === null ? null : today,
     };
     const validation = validatePersonData(trimmed);
     for (const projectId of projectIds) {
@@ -106,7 +123,13 @@ export function PersonFormPage() {
     setSaving(true);
     try {
       const values = Object.fromEntries(projectIds.map((projectId) => [projectId, valuesFor(projectId)]));
-      const id = await savePerson(personId ?? null, { data: trimmed, projectIds, profilePhoto: photo, projectValues: values });
+      const id = await savePerson(personId ?? null, {
+        data: trimmed,
+        projectIds,
+        projectValues: values,
+        photos: photosChanged || !personId ? photos : undefined,
+        removedPhotoIds,
+      });
       void navigate(`/personen/${id}`, { replace: true });
     } catch (err) {
       setErrors({ form: err instanceof ImageImportError ? err.message : 'Speichern fehlgeschlagen. Bitte erneut versuchen.' });
@@ -114,10 +137,11 @@ export function PersonFormPage() {
     }
   };
 
+  const today = toIsoDate(new Date());
+
   if (notFound) return <EmptyState className="pt-24" icon={UserRound} title="Person nicht gefunden" />;
 
   const country = getCountry(draft?.countryCode);
-  const today = toIsoDate(new Date());
   const archivedIds = new Set(projects?.filter((p) => p.archived).map((p) => p.id));
   const projectOptions = (projects ?? [])
     .filter((p) => !p.archived || projectIds.includes(p.id))
@@ -140,15 +164,38 @@ export function PersonFormPage() {
         <div className="animate-fade-in pt-2">
           {errors.form && <p role="alert" className="mb-4 rounded-2xl bg-danger/12 px-4 py-3 text-[15px] text-danger">{errors.form}</p>}
 
-          <FormSection>
-            <ImagePicker shape="circle" label="Profilbild wählen" photoId={profilePhotoId} pending={photo} onChange={setPhoto} />
+          <FormSection
+            title="Fotos"
+            footer="Das erste Foto ist das Profilbild. Tippe auf ein anderes Foto, um es zum Profilbild zu machen. Standort- und Kameradaten werden entfernt."
+          >
+            <OrderedPhotoPicker
+              items={photos}
+              coverLabel="Profilbild"
+              onChange={(next) => {
+                setPhotos(next);
+                setPhotosChanged(true);
+              }}
+              onRemoveExisting={(id) => setRemovedPhotoIds((ids) => [...ids, id])}
+            />
           </FormSection>
 
-          <FormSection title="Name" footer={errors.name ? <span className="text-danger">{errors.name}</span> : 'Mindestens ein Namensfeld ist erforderlich, alle anderen Angaben sind optional.'}>
-            <TextRow label="Vorname" value={draft.firstName} onChange={(firstName) => update({ firstName })} autoComplete="off" autoCapitalize="words" maxLength={80} />
-            <TextRow label="Nachname" value={draft.lastName} onChange={(lastName) => update({ lastName })} autoComplete="off" autoCapitalize="words" maxLength={80} />
+          <FormSection
+            title="Person"
+            footer={errors.name || errors.age ? <span className="text-danger">{errors.name ?? errors.age}</span> : 'Nur Name oder Spitzname ist erforderlich, alle anderen Angaben sind optional.'}
+          >
+            <TextRow label="Name" value={draft.name} onChange={(name) => update({ name })} autoComplete="off" autoCapitalize="words" maxLength={120} placeholder="z. B. Lena Beispiel" />
             <TextRow label="Spitzname" value={draft.nickname} onChange={(nickname) => update({ nickname })} autoComplete="off" maxLength={60} />
-            <DateRow label="Geburtstag" value={draft.birthday} onChange={(birthday) => update({ birthday })} max={today} />
+            <TextRow
+              label="Alter"
+              value={ageText}
+              onChange={(value) => setAgeText(value.replace(/\D/g, '').slice(0, 3))}
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
+              placeholder="Jahre"
+              max={MAX_AGE}
+              error={errors.age}
+            />
           </FormSection>
 
           <FormSection title="Herkunft & Kontakt">
@@ -159,19 +206,7 @@ export function PersonFormPage() {
               onClick={() => setCountryOpen(true)}
               error={errors.countryCode}
             />
-            <TextRow label="Wohnort" value={draft.city} onChange={(city) => update({ city })} autoComplete="off" maxLength={80} />
             <TextRow label="Telefon" type="tel" inputMode="tel" value={draft.phone} onChange={(phone) => update({ phone })} autoComplete="off" maxLength={40} />
-            <TextRow
-              label="E-Mail"
-              type="email"
-              inputMode="email"
-              autoCapitalize="none"
-              value={draft.email}
-              onChange={(email) => update({ email })}
-              autoComplete="off"
-              maxLength={120}
-              error={errors.email}
-            />
           </FormSection>
 
           <FormSection title="Kennengelernt">

@@ -125,7 +125,7 @@ export function CountryChallengeView({ persons, basis }: { persons: Person[]; ba
                     </span>
                     <span className="flex -space-x-2">
                       {list.slice(0, 3).map((p) => (
-                        <Avatar key={p.id} photoId={p.profilePhotoId} firstName={p.firstName || p.nickname} lastName={p.lastName} className="h-7 w-7 text-[28px] ring-2 ring-surface" />
+                        <Avatar key={p.id} photoId={p.profilePhotoId} name={personDisplayName(p)} className="h-7 w-7 text-[28px] ring-2 ring-surface" />
                       ))}
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-subtle" strokeWidth={2.5} />
@@ -153,11 +153,11 @@ export function CountryChallengeView({ persons, basis }: { persons: Person[]; ba
           <div className="max-h-[50dvh] overflow-y-auto rounded-2xl bg-surface">
             {selectedPersons.map((p) => (
               <Link key={p.id} to={`/personen/${p.id}`} className="group flex items-center gap-3 pl-4 active:bg-fill">
-                <Avatar photoId={p.profilePhotoId} firstName={p.firstName || p.nickname} lastName={p.lastName} className="h-10 w-10 text-[40px]" />
+                <Avatar photoId={p.profilePhotoId} name={personDisplayName(p)} className="h-10 w-10 text-[40px]" />
                 <span className="flex min-h-[56px] flex-1 items-center gap-2 border-b border-separator pr-4 group-last:border-b-0">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[17px]">{personDisplayName(p)}</span>
-                    {p.city && <span className="block truncate text-[13px] text-muted">{p.city}</span>}
+                    {p.nickname && <span className="block truncate text-[13px] text-muted">„{p.nickname}“</span>}
                   </span>
                   <ChevronRight className="h-4 w-4 text-subtle" strokeWidth={2.5} />
                 </span>

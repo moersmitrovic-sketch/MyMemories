@@ -24,12 +24,11 @@ async function setup() {
   await saveTemplateFields(expTemplate.id, [distance, surface]);
 
   const anna = await savePerson(null, {
-    data: personData({ firstName: 'Anna', lastName: 'Läufer', countryCode: 'AT', notes: 'Trinkt gern Matcha', consent: 'given' }),
+    data: personData({ name: 'Anna Läufer', countryCode: 'AT', notes: 'Trinkt gern Matcha', consent: 'given' }),
     projectIds: [project.id],
-    profilePhoto: undefined,
     projectValues: { [project.id]: { [level.id]: 'pro', [shoe.id]: 'Trailrunner X' } },
   });
-  const bert = await savePerson(null, { data: personData({ firstName: 'Bert', countryCode: 'DE', city: 'Annaberg' }), projectIds: [], profilePhoto: undefined });
+  const bert = await savePerson(null, { data: personData({ name: 'Bert', countryCode: 'DE', metPlace: 'Annaberg' }), projectIds: [] });
   await saveExperience(null, {
     data: { title: 'Stadtlauf', date: '2025-05-01', time: null, location: 'Hamburg', countryCode: 'DE', description: '', rating: null },
     projectId: project.id,
@@ -49,8 +48,8 @@ describe('global search', () => {
     const data = await loadSearchData();
 
     const byName = searchAll(data, 'anna');
-    expect(byName.persons.map((h) => h.item.id)).toEqual([anna, bert]); // Bert matches via city "Annaberg"
-    expect(byName.persons[1]?.matchedIn).toEqual(['Wohnort']);
+    expect(byName.persons.map((h) => h.item.id)).toEqual([anna, bert]); // Bert matches via the place where you met ("Annaberg")
+    expect(byName.persons[1]?.matchedIn).toEqual(['Kennenlernort']);
     expect(byName.experiences.map((h) => h.item.title)).toEqual(['Stadtlauf']); // via participant
 
     const custom = searchAll(data, 'trailrunner');

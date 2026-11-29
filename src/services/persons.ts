@@ -3,10 +3,11 @@ import { createPerson, decodeMembership, decodePerson, listMemberships, setPerso
 import { decodeTemplate } from '@/db/repositories/templates';
 import { decodeExperiences, sortExperiencesChronologically } from '@/db/repositories/experiences';
 import { decodeProjects } from '@/db/repositories/projects';
-import { decodePhoto, loadPhotoData } from '@/db/repositories/photos';
+import { decodePhoto, deletePhoto, loadPhotoData } from '@/db/repositories/photos';
 import { parseIsoDate, toIsoDate } from '@/lib/format';
 import { bytesToBase64 } from '@/security/encoding';
 import { getCountry } from '@/lib/countries';
+import { currentAge, validateAge } from '@/domain/person';
 import type { CustomValues, Experience, ID, IsoDate, Membership, Person, PersonData, Photo, Project, Template } from '@/domain/types';
 import { importPhotos } from './photos';
 
@@ -21,29 +22,14 @@ export interface PersonStats {
   averageRating: number | null;
   knownSince: IsoDate | null;
   knownForDays: number | null;
+  /** Current age (entered age advanced by the years since) */
   age: number | null;
-  daysUntilBirthday: number | null;
   experiencesPerYear: { year: number; count: number }[];
   topCompanions: { personId: ID; count: number }[];
 }
 
 function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-export function ageOn(birthday: IsoDate, today: Date): number {
-  const b = parseIsoDate(birthday);
-  let age = today.getFullYear() - b.getFullYear();
-  if (today.getMonth() < b.getMonth() || (today.getMonth() === b.getMonth() && today.getDate() < b.getDate())) age--;
-  return age;
-}
-
-export function daysUntilNextBirthday(birthday: IsoDate, today: Date): number {
-  const b = parseIsoDate(birthday);
-  const t = startOfDay(today);
-  let next = new Date(t.getFullYear(), b.getMonth(), b.getDate());
-  if (next < t) next = new Date(t.getFullYear() + 1, b.getMonth(), b.getDate());
-  return Math.round((next.getTime() - t.getTime()) / DAY);
 }
 
 /** Pure statistics for one person. */
@@ -82,8 +68,7 @@ export function buildPersonStats(input: {
     averageRating: ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null,
     knownSince,
     knownForDays,
-    age: person.birthday ? ageOn(person.birthday, now) : null,
-    daysUntilBirthday: person.birthday ? daysUntilNextBirthday(person.birthday, now) : null,
+    age: currentAge(person, now),
     experiencesPerYear: [...perYear].map(([year, count]) => ({ year, count })).sort((a, b) => a.year - b.year),
     topCompanions: [...companions]
       .map(([personId, count]) => ({ personId, count }))
@@ -156,18 +141,26 @@ export async function loadPersonProfile(personId: ID): Promise<PersonProfile | n
   };
 }
 
+/** A photo in the person form: already stored, or newly chosen and not yet imported. */
+export type PhotoDraftItem = { kind: 'existing'; id: ID } | { kind: 'new'; file: File };
+
 export interface PersonFormInput {
-  data: Omit<PersonData, 'profilePhotoId'>;
+  data: Omit<PersonData, 'profilePhotoId' | 'legacy'>;
   projectIds: ID[];
-  /** undefined = keep, null = no profile photo, File = import new photo and use it */
-  profilePhoto: File | null | undefined;
+  /**
+   * Photos in the order shown in the form – the first one becomes the profile photo.
+   * undefined = photos unchanged.
+   */
+  photos?: PhotoDraftItem[];
+  /** Stored photos the user removed in the form; they are deleted on save. */
+  removedPhotoIds?: ID[];
   /** Project specific custom values (person template), keyed by project id. */
   projectValues?: Record<ID, CustomValues>;
 }
 
 /**
- * Creates or updates a person with project assignments and profile photo.
- * A replaced profile photo stays in the person's gallery (nothing is deleted implicitly).
+ * Creates or updates a person with project assignments and photos.
+ * Values of fields that are no longer edited (`legacy`) are preserved by updatePerson.
  */
 export async function savePerson(personId: ID | null, input: PersonFormInput): Promise<ID> {
   let id = personId;
@@ -186,21 +179,22 @@ export async function savePerson(personId: ID | null, input: PersonFormInput): P
       await updateMembership(id, membership.projectId, { customValues: { ...membership.customValues, ...values } });
     }
   }
-  if (input.profilePhoto !== undefined) {
-    const photoId = input.profilePhoto ? ((await importPhotos([input.profilePhoto], 'person', id))[0] ?? null) : null;
-    await updatePerson(id, { profilePhotoId: photoId });
+  if (input.photos) {
+    const newFiles = input.photos.flatMap((p) => (p.kind === 'new' ? [p.file] : []));
+    const imported = newFiles.length ? await importPhotos(newFiles, 'person', id) : [];
+    let next = 0;
+    const orderedIds = input.photos.map((p) => (p.kind === 'existing' ? p.id : imported[next++]!));
+    await updatePerson(id, { profilePhotoId: orderedIds[0] ?? null });
   }
+  for (const photoId of input.removedPhotoIds ?? []) await deletePhoto(photoId);
   return id;
 }
 
-export function validatePersonData(data: Pick<PersonData, 'firstName' | 'lastName' | 'nickname' | 'email' | 'countryCode'>): Record<string, string> {
+export function validatePersonData(data: Pick<PersonData, 'name' | 'nickname' | 'countryCode' | 'age'>): Record<string, string> {
   const errors: Record<string, string> = {};
-  if (!data.firstName.trim() && !data.lastName.trim() && !data.nickname.trim()) {
-    errors.name = 'Bitte mindestens Vorname, Nachname oder Spitzname angeben.';
-  }
-  if (data.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
-    errors.email = 'Bitte eine gültige E-Mail-Adresse eingeben.';
-  }
+  if (!data.name.trim() && !data.nickname.trim()) errors.name = 'Bitte einen Namen oder Spitznamen angeben.';
+  const ageError = validateAge(data.age);
+  if (ageError) errors.age = ageError;
   if (data.countryCode && !getCountry(data.countryCode)) errors.countryCode = 'Unbekanntes Land.';
   return errors;
 }
@@ -210,7 +204,8 @@ export function validatePersonData(data: Pick<PersonData, 'firstName' | 'lastNam
 // ---------------------------------------------------------------------------
 
 export const PERSON_EXPORT_FORMAT = 'mymemories.person-export';
-export const PERSON_EXPORT_VERSION = 1;
+/** 2 = data model 1.1 (single name, age instead of birthday, legacy fields grouped) */
+export const PERSON_EXPORT_VERSION = 2;
 
 export async function buildPersonExport(personId: ID, now: Date = new Date()) {
   const profile = await loadPersonProfile(personId);
@@ -234,7 +229,7 @@ export async function buildPersonExport(personId: ID, now: Date = new Date()) {
     format: PERSON_EXPORT_FORMAT,
     version: PERSON_EXPORT_VERSION,
     exportedAt: now.toISOString(),
-    person: { ...person, country: getCountry(person.countryCode)?.name ?? null },
+    person: { ...person, currentAge: profile.stats.age, country: getCountry(person.countryCode)?.name ?? null },
     projects: profile.memberships.map((m) => ({
       projectId: m.projectId,
       projectName: profile.projectsById.get(m.projectId)?.name ?? null,

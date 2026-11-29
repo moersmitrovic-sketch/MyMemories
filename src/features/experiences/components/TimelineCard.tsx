@@ -6,7 +6,7 @@ import { StarRating } from '@/components/ui/StarRating';
 import { getProjectColor } from '@/domain/projectAppearance';
 import { getCountry } from '@/lib/countries';
 import { parseIsoDate } from '@/lib/format';
-import type { Experience, ID, Person, Project } from '@/domain/types';
+import { personDisplayName, personShortName, type Experience, type ID, type Person, type Project } from '@/domain/types';
 
 const dayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -64,11 +64,11 @@ export function TimelineCard({ experience, coverPhotoId, personsById, project }:
           <div className="mt-3 flex items-center gap-2">
             <div className="flex -space-x-2">
               {persons.slice(0, 5).map((p) => (
-                <Avatar key={p.id} photoId={p.profilePhotoId} firstName={p.firstName || p.nickname} lastName={p.lastName} className="h-7 w-7 text-[28px] ring-2 ring-surface" />
+                <Avatar key={p.id} photoId={p.profilePhotoId} name={personDisplayName(p)} className="h-7 w-7 text-[28px] ring-2 ring-surface" />
               ))}
             </div>
             <span className="truncate text-[13px] text-muted">
-              {persons.slice(0, 2).map((p) => p.firstName || p.nickname || p.lastName).join(', ')}
+              {persons.slice(0, 2).map((p) => personShortName(p)).join(', ')}
               {persons.length > 2 ? ` +${persons.length - 2}` : ''}
             </span>
           </div>

@@ -148,7 +148,7 @@ export function ExperienceFormPage() {
               <div className="flex flex-wrap gap-2 px-4 pt-4">
                 {selectedPersons.map((p) => (
                   <span key={p.id} className="flex h-9 items-center gap-2 rounded-full bg-fill pl-1 pr-1.5 text-[15px] font-medium">
-                    <Avatar photoId={p.profilePhotoId} firstName={p.firstName || p.nickname} lastName={p.lastName} className="h-7 w-7 text-[28px]" />
+                    <Avatar photoId={p.profilePhotoId} name={personDisplayName(p)} className="h-7 w-7 text-[28px]" />
                     {personDisplayName(p)}
                     <button type="button" aria-label={`${personDisplayName(p)} entfernen`} onClick={() => setPersonIds(personIds.filter((id) => id !== p.id))} className="flex h-6 w-6 items-center justify-center rounded-full text-muted active:bg-fill-strong">
                       <X className="h-3.5 w-3.5" strokeWidth={2.5} />

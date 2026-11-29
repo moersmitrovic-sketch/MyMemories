@@ -4,12 +4,14 @@ import { aadFor, getCodec } from '@/security/codec';
 import { createId } from '@/lib/id';
 import type { ID, Membership, MembershipData, Person, PersonData } from '@/domain/types';
 import { deletePhotosOfOwner } from './photos';
+import { normalizePersonData } from '@/domain/person';
 
 const TABLE = 'persons';
 const MEMBERSHIP_TABLE = 'memberships';
 
 export async function decodePerson(record: PersonRecord): Promise<Person> {
-  const data = await getCodec().decode(record.payload, aadFor(TABLE, record.id));
+  // Older records (data model 1.0) are converted on read – see domain/person.ts.
+  const data = normalizePersonData(await getCodec().decode(record.payload, aadFor(TABLE, record.id)));
   return { ...data, id: record.id, createdAt: record.createdAt, updatedAt: record.updatedAt };
 }
 

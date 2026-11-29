@@ -23,7 +23,7 @@ export function PersonPickerSheet({ open, persons, selected, onClose, onChange, 
   const [query, setQuery] = useState('');
   const visible = useMemo(() => {
     const q = normalize(query.trim());
-    return q ? persons.filter((p) => normalize(`${p.firstName} ${p.lastName} ${p.nickname}`).includes(q)) : persons;
+    return q ? persons.filter((p) => normalize(`${p.name} ${p.nickname}`).includes(q)) : persons;
   }, [persons, query]);
 
   const toggle = (id: ID) => {
@@ -58,7 +58,7 @@ export function PersonPickerSheet({ open, persons, selected, onClose, onChange, 
               onClick={() => toggle(person.id)}
               className="group flex w-full items-center gap-3 pl-4 text-left active:bg-fill"
             >
-              <Avatar photoId={person.profilePhotoId} firstName={person.firstName || person.nickname} lastName={person.lastName} className="h-9 w-9 text-[36px]" />
+              <Avatar photoId={person.profilePhotoId} name={personDisplayName(person)} className="h-9 w-9 text-[36px]" />
               <span className="flex flex-1 items-center gap-2 border-b border-separator py-3 pr-4 group-last:border-b-0">
                 <span className={cn('flex-1 truncate text-[17px]', active && 'font-semibold')}>{personDisplayName(person)}</span>
                 <span

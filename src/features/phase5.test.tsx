@@ -24,10 +24,10 @@ beforeEach(() => deleteAllData());
 
 async function seed() {
   const sport = await createProject({ name: 'Sport', description: '', icon: 'dumbbell', color: 'coral', coverPhotoId: null });
-  const ana = await createPerson({ ...emptyPersonData(), firstName: 'Ana', countryCode: 'PT' }, [sport.id]);
-  await createPerson({ ...emptyPersonData(), firstName: 'Kai', countryCode: 'PT' });
-  await createPerson({ ...emptyPersonData(), firstName: 'Ola', countryCode: 'NO' });
-  await createPerson({ ...emptyPersonData(), firstName: 'Rico', countryCode: 'PR' });
+  const ana = await createPerson({ ...emptyPersonData(), name: 'Ana', countryCode: 'PT' }, [sport.id]);
+  await createPerson({ ...emptyPersonData(), name: 'Kai', countryCode: 'PT' });
+  await createPerson({ ...emptyPersonData(), name: 'Ola', countryCode: 'NO' });
+  await createPerson({ ...emptyPersonData(), name: 'Rico', countryCode: 'PR' });
   await createExperience(
     { title: 'Lauf', date: '2025-05-01', time: null, location: '', countryCode: null, description: '', rating: 5, customValues: {}, photoIds: [] },
     { projectId: sport.id, personIds: [ana.id] },

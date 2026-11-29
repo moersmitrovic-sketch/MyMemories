@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { Avatar } from '@/components/ui/Avatar';
 import { getCountry } from '@/lib/countries';
-import type { Person } from '@/domain/types';
+import { personDisplayName, personShortName, type Person } from '@/domain/types';
 
 export function RecentPersons({ persons }: { persons: Person[] }) {
   return (
@@ -17,8 +17,7 @@ export function RecentPersons({ persons }: { persons: Person[] }) {
             <div className="relative">
               <Avatar
                 photoId={person.profilePhotoId}
-                firstName={person.firstName}
-                lastName={person.lastName}
+                name={personDisplayName(person)}
                 className="h-[68px] w-[68px] text-[68px] shadow-card"
               />
               {country && (
@@ -30,7 +29,7 @@ export function RecentPersons({ persons }: { persons: Person[] }) {
                 </span>
               )}
             </div>
-            <span className="mt-2 w-full truncate text-[13px] font-medium">{person.firstName || person.nickname || person.lastName}</span>
+            <span className="mt-2 w-full truncate text-[13px] font-medium">{personShortName(person)}</span>
           </Link>
         );
       })}
