@@ -82,7 +82,7 @@ interface DateRowProps {
   value: string | null;
   onChange: (value: string | null) => void;
   max?: string;
-  type?: 'date' | 'time';
+  type?: 'date' | 'time' | 'datetime-local';
   clearable?: boolean;
   error?: string;
 }
