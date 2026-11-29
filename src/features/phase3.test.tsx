@@ -29,8 +29,8 @@ beforeEach(() => deleteAllData());
 
 describe('experience form', () => {
   it('creates an experience with preselected person, extra person, project and rating', async () => {
-    const mia = await createPerson({ ...emptyPersonData(), firstName: 'Mia' });
-    await createPerson({ ...emptyPersonData(), firstName: 'Tom' });
+    const mia = await createPerson({ ...emptyPersonData(), name: 'Mia' });
+    await createPerson({ ...emptyPersonData(), name: 'Tom' });
     await createProject({ name: 'Reisen', description: '', icon: 'plane', color: 'sand', coverPhotoId: null });
     renderAt(`/erlebnisse/neu?person=${mia.id}`);
     const user = userEvent.setup();
@@ -86,7 +86,7 @@ describe('timeline', () => {
 
 describe('experience detail', () => {
   it('shows details and deletes after confirmation', async () => {
-    const person = await createPerson({ ...emptyPersonData(), firstName: 'Ida' });
+    const person = await createPerson({ ...emptyPersonData(), name: 'Ida' });
     const e = await createExperience(exp('Hochzeit', '2025-06-14', { location: 'Weingut', countryCode: 'IT', description: 'Getanzt.' }), { personIds: [person.id] });
     const router = renderAt(`/erlebnisse/${e.id}`);
     const user = userEvent.setup();

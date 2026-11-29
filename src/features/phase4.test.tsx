@@ -30,8 +30,8 @@ async function addFields(projectId: string, kind: 'person' | 'experience', field
   await saveTemplateFields(template.id, fields);
 }
 
-const personData = (firstName: string) => {
-  const { profilePhotoId: _p, ...data } = { ...emptyPersonData(), firstName };
+const personData = (name: string) => {
+  const { profilePhotoId: _p, ...data } = { ...emptyPersonData(), name };
   return data;
 };
 
@@ -87,7 +87,7 @@ describe('custom fields in forms', () => {
 
     renderAt(`/personen/neu?projekt=${project.id}`);
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText('Vorname'), 'Pia');
+    await user.type(await screen.findByLabelText('Name'), 'Pia');
     expect(await screen.findByText('Sport · Zusatzfelder')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Vegan' })).toHaveAttribute('aria-checked', 'true');
     await user.click(screen.getByRole('button', { name: 'Sichern' }));
@@ -126,8 +126,8 @@ describe('search and filters', () => {
     const project = await newProject();
     const food = { ...createField('shortText', 0), label: 'Lieblingsessen' };
     await addFields(project.id, 'person', [food]);
-    await savePerson(null, { data: personData('Kim'), projectIds: [project.id], profilePhoto: undefined, projectValues: { [project.id]: { [food.id]: 'Kimchi-Pfannkuchen' } } });
-    await savePerson(null, { data: personData('Lou'), projectIds: [], profilePhoto: undefined });
+    await savePerson(null, { data: personData('Kim'), projectIds: [project.id], projectValues: { [project.id]: { [food.id]: 'Kimchi-Pfannkuchen' } } });
+    await savePerson(null, { data: personData('Lou'), projectIds: [] });
 
     renderAt('/suche?q=pfannkuchen');
     const persons = await screen.findByRole('region', { name: 'Personen' });
@@ -140,8 +140,8 @@ describe('search and filters', () => {
     const project = await newProject();
     const level = { ...createField('singleSelect', 0), label: 'Niveau', options: [{ id: 'a', label: 'Anfänger' }, { id: 'p', label: 'Profi' }] };
     await addFields(project.id, 'person', [level]);
-    await savePerson(null, { data: personData('Ada'), projectIds: [project.id], profilePhoto: undefined, projectValues: { [project.id]: { [level.id]: 'p' } } });
-    await savePerson(null, { data: personData('Bo'), projectIds: [project.id], profilePhoto: undefined, projectValues: { [project.id]: { [level.id]: 'a' } } });
+    await savePerson(null, { data: personData('Ada'), projectIds: [project.id], projectValues: { [project.id]: { [level.id]: 'p' } } });
+    await savePerson(null, { data: personData('Bo'), projectIds: [project.id], projectValues: { [project.id]: { [level.id]: 'a' } } });
 
     renderAt(`/projekte/${project.id}`);
     const user = userEvent.setup();

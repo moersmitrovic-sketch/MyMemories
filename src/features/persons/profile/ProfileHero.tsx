@@ -1,18 +1,19 @@
-import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { MapPin, MessageCircle, Phone } from 'lucide-react';
 import { PhotoImage } from '@/components/ui/PhotoImage';
 import { Avatar } from '@/components/ui/Avatar';
 import { getCountry } from '@/lib/countries';
 import { personDisplayName, type Person } from '@/domain/types';
+import { currentAge } from '@/domain/person';
 
 /** Contact poster style header with blurred photo backdrop. */
 export function ProfileHero({ person }: { person: Person }) {
   const country = getCountry(person.countryCode);
-  const location = [person.city, country?.name].filter(Boolean).join(', ');
+  const age = currentAge(person);
+  const location = [country?.name, age !== null ? `${age} Jahre` : null].filter(Boolean).join(' · ');
   const phone = person.phone.replace(/[^\d+]/g, '');
   const actions = [
     phone && { href: `tel:${phone}`, label: 'Anrufen', icon: Phone },
     phone && { href: `sms:${phone}`, label: 'Nachricht', icon: MessageCircle },
-    person.email && { href: `mailto:${person.email}`, label: 'E-Mail', icon: Mail },
   ].filter(Boolean) as { href: string; label: string; icon: typeof Phone }[];
 
   return (
@@ -26,12 +27,11 @@ export function ProfileHero({ person }: { person: Person }) {
       <div className="relative flex flex-col items-center">
         <Avatar
           photoId={person.profilePhotoId}
-          firstName={person.firstName || person.nickname}
-          lastName={person.lastName}
+          name={personDisplayName(person)}
           className="h-32 w-32 text-[128px] shadow-float ring-4 ring-surface"
         />
         <h1 className="mt-4 text-[28px] font-bold leading-tight tracking-tight">{personDisplayName(person)}</h1>
-        {person.nickname && (person.firstName || person.lastName) && <p className="text-[17px] text-muted">„{person.nickname}“</p>}
+        {person.nickname && person.name.trim() && <p className="text-[17px] text-muted">„{person.nickname}“</p>}
         {location && (
           <p className="mt-1.5 flex items-center gap-1 text-[15px] text-muted">
             {country ? <span className="text-[17px]">{country.flag}</span> : <MapPin className="h-4 w-4" />}

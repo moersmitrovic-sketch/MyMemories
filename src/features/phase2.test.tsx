@@ -74,10 +74,10 @@ describe('person management', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Sichern' }));
-    expect(await screen.findByText(/Bitte mindestens Vorname/)).toBeInTheDocument();
+    expect(await screen.findByText(/Bitte einen Namen oder Spitznamen angeben/)).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText('Vorname'), 'Marta');
-    await user.type(screen.getByLabelText('Nachname'), 'Beispiel');
+    await user.type(screen.getByLabelText('Name'), 'Marta Beispiel');
+    await user.type(screen.getByLabelText('Alter'), '34');
     await user.click(screen.getByLabelText('Land'));
     const sheet = await screen.findByRole('dialog');
     await user.type(within(sheet).getByLabelText('Land suchen'), 'portu');
@@ -88,12 +88,13 @@ describe('person management', () => {
 
     expect(await screen.findByRole('heading', { name: 'Marta Beispiel' })).toBeInTheDocument();
     const [person] = await listPersons();
-    expect(person).toMatchObject({ firstName: 'Marta', countryCode: 'PT', consent: 'given' });
+    expect(person).toMatchObject({ name: 'Marta Beispiel', age: 34, countryCode: 'PT', consent: 'given' });
+    expect(person!.ageRecordedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect((await listMemberships({ personId: person!.id })).map((m) => m.projectId)).toEqual([p.id]);
   });
 
   it('shows all profile sections and edits notes inline', async () => {
-    const person = await createPerson({ ...emptyPersonData(), firstName: 'Nora', city: 'Testhausen' });
+    const person = await createPerson({ ...emptyPersonData(), name: 'Nora', phone: '+49 30 123456' });
     renderAt(`/personen/${person.id}`);
     const user = userEvent.setup();
     const tabs = await screen.findByRole('tablist', { name: 'Profilbereiche' });
@@ -102,7 +103,7 @@ describe('person management', () => {
     ]);
 
     await user.click(within(tabs).getByRole('tab', { name: 'Stammdaten' }));
-    expect(within(await screen.findByRole('tabpanel')).getByText('Testhausen')).toBeInTheDocument();
+    expect(within(await screen.findByRole('tabpanel')).getByText('+49 30 123456')).toBeInTheDocument();
 
     await user.click(within(tabs).getByRole('tab', { name: 'Notizen' }));
     await user.click(await screen.findByRole('button', { name: 'Notiz schreiben' }));
@@ -115,10 +116,10 @@ describe('person management', () => {
   });
 
   it('edits an existing person', async () => {
-    const person = await createPerson({ ...emptyPersonData(), firstName: 'Alt' });
+    const person = await createPerson({ ...emptyPersonData(), name: 'Alt' });
     renderAt(`/personen/${person.id}/bearbeiten`);
     const user = userEvent.setup();
-    const input = await screen.findByLabelText('Vorname');
+    const input = await screen.findByLabelText('Name');
     await user.clear(input);
     await user.type(input, 'Neu');
     await user.click(screen.getByRole('button', { name: 'Sichern' }));
@@ -126,7 +127,7 @@ describe('person management', () => {
   });
 
   it('deletes a person after confirmation', async () => {
-    const person = await createPerson({ ...emptyPersonData(), firstName: 'Weg' });
+    const person = await createPerson({ ...emptyPersonData(), name: 'Weg' });
     const router = renderAt(`/personen/${person.id}`);
     const user = userEvent.setup();
     await user.click(await screen.findByText('Person löschen'));
@@ -136,13 +137,39 @@ describe('person management', () => {
   });
 
   it('filters persons by name, place and country', async () => {
-    await createPerson({ ...emptyPersonData(), firstName: 'Zoë', city: 'Lyon', countryCode: 'FR' });
-    await createPerson({ ...emptyPersonData(), firstName: 'Ben', city: 'Berlin' });
+    await createPerson({ ...emptyPersonData(), name: 'Zoë', metPlace: 'Lyon', countryCode: 'FR' });
+    await createPerson({ ...emptyPersonData(), name: 'Ben', metPlace: 'Berlin' });
     renderAt('/personen');
     const user = userEvent.setup();
     await screen.findByText('Zoë');
     await user.type(screen.getByLabelText('Personen durchsuchen'), 'frankreich lyon');
     expect(screen.getByText('Zoë')).toBeInTheDocument();
     expect(screen.queryByText('Ben')).not.toBeInTheDocument();
+  });
+});
+
+describe('person form (data model 1.1)', () => {
+  it('only asks for name, nickname, age, country and phone – plus photos', async () => {
+    renderAt('/personen/neu');
+    await screen.findByLabelText('Name');
+    for (const label of ['Spitzname', 'Alter', 'Land', 'Telefon']) expect(screen.getByLabelText(label)).toBeInTheDocument();
+    for (const removed of ['Vorname', 'Nachname', 'Geburtstag', 'Wohnort', 'E-Mail']) expect(screen.queryByLabelText(removed)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Fotos auswählen/ })).toBeInTheDocument();
+    expect(document.querySelector('input[type="file"]')).toHaveAttribute('multiple');
+  });
+
+  it('shows values of no longer used fields under "Frühere Angaben"', async () => {
+    await db.persons.add({
+      id: 'legacy',
+      createdAt: 1,
+      updatedAt: 1,
+      payload: { enc: 'none', data: { firstName: 'Kai', lastName: 'Früher', city: 'Bremen', email: 'kai@example.com', birthday: '1991-03-02' } as never },
+    });
+    renderAt('/personen/legacy?bereich=stammdaten');
+    const panel = await screen.findByRole('tabpanel');
+    expect(within(panel).getByText('Kai Früher')).toBeInTheDocument();
+    expect(within(panel).getByText('Frühere Angaben')).toBeInTheDocument();
+    expect(within(panel).getByText('Bremen')).toBeInTheDocument();
+    expect(within(panel).getByText('kai@example.com')).toBeInTheDocument();
   });
 });

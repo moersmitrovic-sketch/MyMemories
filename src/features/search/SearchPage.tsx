@@ -58,7 +58,7 @@ export function SearchPage() {
             <ResultSection title="Personen" count={results.persons.length}>
               {results.persons.slice(0, MAX_PER_SECTION).map(({ item, matchedIn }) => (
                 <ResultRow key={item.id} to={`/personen/${item.id}`} title={personDisplayName(item)} matchedIn={matchedIn}
-                  leading={<Avatar photoId={item.profilePhotoId} firstName={item.firstName || item.nickname} lastName={item.lastName} className="h-10 w-10 text-[40px]" />} />
+                  leading={<Avatar photoId={item.profilePhotoId} name={personDisplayName(item)} className="h-10 w-10 text-[40px]" />} />
               ))}
             </ResultSection>
             <ResultSection title="Erlebnisse" count={results.experiences.length}>

@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/Card';
 import { Avatar } from '@/components/ui/Avatar';
 import { getProjectColor } from '@/domain/projectAppearance';
 import { parseIsoDate } from '@/lib/format';
-import type { Experience, ID, Person, Project } from '@/domain/types';
+import { personDisplayName, type Experience, type ID, type Person, type Project } from '@/domain/types';
 
 const dayFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric' });
 const monthFormat = new Intl.DateTimeFormat('de-DE', { month: 'short' });
@@ -72,8 +72,7 @@ export function ExperienceList({ experiences, personsById, projectsById, hidePer
                     <Avatar
                       key={person.id}
                       photoId={person.profilePhotoId}
-                      firstName={person.firstName}
-                      lastName={person.lastName}
+                      name={personDisplayName(person)}
                       className="h-7 w-7 text-[28px] ring-2 ring-surface"
                     />
                   ))}

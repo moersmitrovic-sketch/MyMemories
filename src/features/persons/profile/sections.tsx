@@ -39,7 +39,7 @@ export function OverviewSection({ profile, onShowTab }: { profile: PersonProfile
   const { person, stats } = profile;
   const facts: [string, string][] = [];
   if (stats.knownSince) facts.push(['Bekannt seit', `${formatDate(stats.knownSince)} · ${knownForLabel(stats.knownForDays ?? 0)}`]);
-  if (person.birthday) facts.push(['Geburtstag', `${formatDate(person.birthday)} · ${stats.age} Jahre`]);
+  if (stats.age !== null) facts.push(['Alter', `${stats.age} Jahre`]);
   if (person.metPlace) facts.push(['Kennengelernt in', person.metPlace]);
 
   return (
@@ -114,24 +114,33 @@ export function MasterDataSection({ profile }: { profile: PersonProfile }) {
   const { person } = profile;
   const country = getCountry(person.countryCode);
   const rows: [string, string | null][] = [
-    ['Vorname', person.firstName],
-    ['Nachname', person.lastName],
+    ['Name', person.name],
     ['Spitzname', person.nickname],
-    ['Geburtstag', person.birthday ? formatDate(person.birthday) : null],
+    ['Alter', profile.stats.age !== null ? `${profile.stats.age} Jahre` : null],
     ['Land', country ? `${country.flag} ${country.name}` : null],
-    ['Wohnort', person.city],
     ['Telefon', person.phone],
-    ['E-Mail', person.email],
     ['Kennengelernt am', person.metDate ? formatDate(person.metDate) : null],
     ['Kennengelernt in', person.metPlace],
     ['Einwilligung', CONSENT_LABEL[person.consent]],
   ];
+  const legacyRows: [string, string][] = [
+    ['Wohnort', person.legacy?.city ?? ''],
+    ['E-Mail', person.legacy?.email ?? ''],
+    ['Geburtstag', person.legacy?.birthday ? formatDate(person.legacy.birthday) : ''],
+  ].filter((row): row is [string, string] => Boolean(row[1]));
   const projectFields = profile.memberships
     .map((m) => ({ membership: m, project: profile.projectsById.get(m.projectId), template: profile.personTemplates.get(m.projectId) }))
     .filter((x) => x.project && x.template && x.template.fields.length > 0);
   return (
     <div className="space-y-4">
       <FactList items={rows} />
+      {legacyRows.length > 0 && (
+        <section>
+          <h3 className="mb-1.5 mt-6 px-4 text-[13px] font-medium uppercase tracking-wide text-muted">Frühere Angaben</h3>
+          <FactList items={legacyRows} />
+          <p className="mt-1.5 px-4 text-[13px] text-muted">Diese Felder werden nicht mehr erfasst. Die Werte bleiben erhalten und sind im Export enthalten.</p>
+        </section>
+      )}
       {projectFields.map(({ membership, project, template }) => (
         <section key={membership.id}>
           <h3 className="mb-1.5 mt-6 px-4 text-[13px] font-medium uppercase tracking-wide text-muted">{project!.name}</h3>
@@ -407,7 +416,7 @@ export function StatisticsSection({ profile }: { profile: PersonProfile }) {
     ['Erlebnisse', formatNumber(stats.experienceCount)],
     ['Ø Bewertung', stats.averageRating !== null ? stats.averageRating.toLocaleString('de-DE') : '–'],
     ['Bekannt seit', stats.knownForDays !== null ? knownForLabel(stats.knownForDays) : '–'],
-    ['Nächster Geburtstag', stats.daysUntilBirthday === null ? '–' : stats.daysUntilBirthday === 0 ? 'Heute' : `in ${plural(stats.daysUntilBirthday, 'Tag', 'Tagen')}`],
+    ['Alter', stats.age === null ? '–' : `${stats.age} Jahre`],
   ];
 
   return (
@@ -454,7 +463,7 @@ export function StatisticsSection({ profile }: { profile: PersonProfile }) {
               if (!other) return null;
               return (
                 <Link key={personId} to={`/personen/${personId}`} className="group flex items-center gap-3 pl-4 active:bg-fill">
-                  <Avatar photoId={other.profilePhotoId} firstName={other.firstName || other.nickname} lastName={other.lastName} className="h-9 w-9 text-[36px]" />
+                  <Avatar photoId={other.profilePhotoId} name={personDisplayName(other)} className="h-9 w-9 text-[36px]" />
                   <span className="flex flex-1 items-center gap-2 border-b border-separator py-3 pr-4 group-last:border-b-0">
                     <span className="flex-1 truncate text-[17px]">{personDisplayName(other)}</span>
                     <span className="text-[15px] text-muted tabular">{plural(count, 'Erlebnis', 'Erlebnisse')}</span>
