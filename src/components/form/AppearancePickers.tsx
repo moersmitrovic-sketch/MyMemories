@@ -18,7 +18,7 @@ export function IconPicker({ value, onChange }: { value: string; onChange: (key:
             onClick={() => onChange(key)}
             className={cn(
               'flex aspect-square items-center justify-center rounded-xl transition-colors',
-              active ? 'bg-accent text-accent-contrast' : 'bg-fill text-text active:bg-fill-strong',
+              active ? 'bg-accent-solid text-accent-contrast' : 'bg-fill text-text active:bg-fill-strong',
             )}
           >
             <ProjectIcon icon={key} className="h-5 w-5" strokeWidth={2} />

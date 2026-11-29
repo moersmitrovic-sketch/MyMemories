@@ -24,7 +24,7 @@ export function PinPad({ value, onChange, onSubmit, disabled, error, dark }: Pin
   );
   return (
     <div className="flex flex-col items-center">
-      <div className={cn('mb-10 flex h-4 gap-4', error && 'animate-shake')} aria-live="polite" aria-label={`${value.length} Ziffern eingegeben`}>
+      <div className={cn('mb-10 flex h-4 gap-4', error && 'animate-shake')} role="status" aria-live="polite" aria-label={`${value.length} Ziffern eingegeben`}>
         {Array.from({ length: dots }, (_, i) => (
           <span
             key={i}

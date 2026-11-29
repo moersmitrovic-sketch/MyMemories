@@ -5,11 +5,11 @@ type Variant = 'primary' | 'secondary' | 'tinted' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg' | 'icon';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-contrast hover:brightness-110',
+  primary: 'bg-accent-solid text-accent-contrast hover:brightness-110',
   secondary: 'bg-fill text-text hover:bg-fill-strong',
   tinted: 'bg-accent/12 text-accent hover:bg-accent/18',
   ghost: 'text-accent hover:bg-fill',
-  danger: 'bg-danger/12 text-danger hover:bg-danger/18',
+  danger: 'bg-danger/10 text-danger hover:bg-danger/16',
 };
 
 const SIZES: Record<Size, string> = {

@@ -73,7 +73,6 @@ export function ColumnChart({ items, unit }: { items: ColumnView['items']; unit:
                 fill="transparent"
                 onMouseEnter={() => setActive(i)}
                 onClick={() => setActive(active === i ? null : i)}
-                aria-label={`${item.longLabel}: ${fmt(item.value)}`}
               />
             </g>
           );

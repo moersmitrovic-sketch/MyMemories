@@ -127,7 +127,7 @@ export function CustomFieldInput(props: CustomFieldInputProps) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => onChange(active ? selected.filter((s) => s !== o.id) : [...selected, o.id])}
-                  className={cn('h-8 rounded-full px-3 text-[15px] font-medium', active ? 'bg-accent text-accent-contrast' : 'bg-fill active:bg-fill-strong')}
+                  className={cn('h-8 rounded-full px-3 text-[15px] font-medium', active ? 'bg-accent-solid text-accent-contrast' : 'bg-fill active:bg-fill-strong')}
                 >
                   {o.label}
                 </button>

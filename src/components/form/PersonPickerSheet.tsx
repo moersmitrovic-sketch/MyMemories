@@ -64,7 +64,7 @@ export function PersonPickerSheet({ open, persons, selected, onClose, onChange, 
                 <span
                   className={cn(
                     'flex h-6 w-6 items-center justify-center rounded-full border-2',
-                    active ? 'border-accent bg-accent text-white' : 'border-fill-strong',
+                    active ? 'border-accent-solid bg-accent-solid text-white' : 'border-fill-strong',
                   )}
                 >
                   {active && <Check className="h-3.5 w-3.5" strokeWidth={3.5} />}

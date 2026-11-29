@@ -158,7 +158,7 @@ export function ChoiceChips<T extends string>({ options, selected, onChange, ari
             onClick={() => onChange(active ? selected.filter((v) => v !== option.value) : [...selected, option.value])}
             className={cn(
               'flex h-9 items-center gap-2 rounded-full px-3.5 text-[15px] font-medium transition-colors',
-              active ? 'bg-accent text-accent-contrast' : 'bg-fill text-text active:bg-fill-strong',
+              active ? 'bg-accent-solid text-accent-contrast' : 'bg-fill text-text active:bg-fill-strong',
             )}
           >
             {option.color && (
