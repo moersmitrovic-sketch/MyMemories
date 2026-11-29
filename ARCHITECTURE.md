@@ -186,9 +186,10 @@ wiederhergestellt werden.
   - `sovereign` – 193 UN-Mitgliedstaaten + 2 Beobachterstaaten (Vatikanstadt, Palästina) = **195**
   - `partially-recognized` – Taiwan, Kosovo
   - `territory` – abhängige Gebiete (z. B. Puerto Rico, Grönland, Hongkong)
-- **Länder-Challenge:** Der Fortschritt wird transparent gegen die **195 Staaten** berechnet.
-  Die Gesamtzahl „vertretener Länder“ zählt alle gültigen Codes (inkl. Gebiete).
-  In Phase 5 wird die Bezugsgröße in den Einstellungen wählbar.
+- **Länder-Challenge:** Der Fortschritt wird transparent gegen die gewählte Bezugsgröße berechnet:
+  standardmäßig **195 Staaten**, wahlweise alle **250 Codes** (Einstellung `challengeBasis`).
+  Vertretene Gebiete außerhalb der Bezugsgröße werden angezeigt, aber als „zählt nicht“ markiert.
+  Grundlage ist ausschließlich das freiwillig eingetragene Land einer Person.
 
 ## 6. UI- und Designsystem
 
@@ -286,3 +287,24 @@ abgeleiteten Schlüssel verpackt wird; strenge CSP ohne externe Ursprünge.
   `filterProjectPersons`/`filterProjectExperiences` kombinieren Suche, Filter und Sortierung.
 - Die Suche läuft vollständig im Speicher nach dem Entschlüsseln – es gibt bewusst keinen
   unverschlüsselten Suchindex in IndexedDB.
+
+## 14. Phase 5 – Statistiken & Weltkarte
+
+- **Statistik-Registry:** `StatDefinition { id, title, scopes, compute(ctx) }` liefert ein
+  `StatResult` (`kpis` | `bars` | `columns` | `summary` | `empty`). `StatCard` rendert jeden Typ
+  inkl. Tabellenansicht. Neue Auswertung = neuer Eintrag in `STATISTICS`, keine UI-Änderung.
+  Zusatzfeld-Statistiken entstehen automatisch aus den Vorlagen (`computeFieldStatistics`).
+- **Kontext:** `buildStatsContext(data, projectId)` schneidet Personen (über Mitgliedschaften),
+  Erlebnisse und Vorlagen auf ein Projekt zu; alle Berechnungen sind reine Funktionen.
+- **Diagramme:** eigene SVG-Komponenten statt Chart-Bibliothek (kleines Bundle, volle Kontrolle):
+  eine Serie in der Akzentfarbe (Kontrast in Hell/Dunkel geprüft), max. 24 px breite Säulen mit
+  4 px Rundung, Haarlinien-Raster, nur das Maximum direkt beschriftet, Tooltip per Tippen.
+- **Weltkarte:** `scripts/build-world-map.mjs` projiziert einmalig (Entwicklungszeit) die
+  Natural-Earth-1:50m-Geometrie (`world-atlas`, Public Domain) mit Equal-Earth-Projektion zu
+  SVG-Pfaden je ISO-Code (`src/data/world-map.json`, ~130 KB gzip). Antarktis wird nicht
+  gezeichnet; umstrittene Gebiete ohne Code werden neutral gefüllt; 63 Kleinststaaten erhalten
+  Markierungspunkte. Einzig Tuvalu fehlt in der Geometrie (zählt in den Listen trotzdem).
+  Die Datei wird per dynamischem Import als eigener Chunk geladen und vom Service Worker precacht.
+- **Entwicklungsabhängigkeiten** (nur für das Generator-Skript, nicht im App-Bundle):
+  `world-atlas` (ISC), `topojson-client` (ISC), `topojson-simplify` (ISC), `d3-geo` (ISC),
+  `i18n-iso-countries` (MIT, numerische → Alpha-2-Codes).

@@ -70,16 +70,22 @@ Status: ✅ erledigt · 🔜 nächste Phase · ⏳ geplant
 - ✅ Projekte: Suche im Projekt, Filter nach Auswahl- und Ja/Nein-Zusatzfeldern, Sortierung
 - ✅ Demo-Projekte mit Beispiel-Vorlagen und synthetischen Werten
 
-## Phase 5 – Statistiken & Länder-Challenge 🔜
+## Phase 5 – Statistiken & Länder-Challenge ✅
 
-- Erweiterbare Statistik-Registry, global und je Projekt
-- Personen nach Ländern, Erlebnisse nach Monat/Jahr, neue Personen je Zeitraum,
-  Häufigkeit gemeinsamer Erlebnisse, Auswertung von Auswahl- und Zahlenfeldern
-- Interaktive Weltkarte (lokale Geometrien, offline), Markierung vertretener Länder,
-  Fortschritt, Listen vertretener/fehlender Länder, Personen pro Land, Auswahl auf der Karte
-- Wählbare Bezugsgröße (195 Staaten / alle 250 Codes)
+- ✅ Erweiterbare Statistik-Registry (`src/services/statistics/registry.ts`): eine Auswertung =
+  reine Funktion + Ergebnistyp (Kennzahlen, Balken, Säulen, Zusammenfassung); Darstellung generisch
+- ✅ Global und je Projekt (Projektauswahl, auch direkt aus der Projektseite)
+- ✅ Auf einen Blick, Erlebnisse im Zeitverlauf (12 Monate/Jahre), neue Personen pro Zeitraum,
+  Personen nach Ländern, häufigste gemeinsame Erlebnisse, Bewertungen, Personen je Projekt
+- ✅ Automatische Auswertung von Zusatzfeldern: Verteilung von Auswahl-, Ja/Nein-, Bewertungs- und
+  Länderfeldern; Anzahl/Summe/Durchschnitt/Median/Min/Max für Zahlenfelder
+- ✅ Diagramme als schlanke, eigene SVG-Komponenten (eine Farbe, Werte direkt beschriftet,
+  Tooltip beim Antippen, Tabellenansicht für Barrierefreiheit)
+- ✅ Länder-Challenge: Prozent, Anzahl, Fortschrittsring und -balken, interaktive Offline-Weltkarte
+  (Zoom per Pinch/Buttons, Verschieben, Antippen → Personen aus dem Land), Markierungen für Kleinststaaten,
+  Listen vertretener und fehlender Länder mit Suche, wählbare Bezugsgröße (195 Staaten / 250 Gebiete)
 
-## Phase 6 – Sicherheit & Backup ⏳
+## Phase 6 – Sicherheit & Backup 🔜
 
 - Einrichtung von PIN + Passwort, Verschlüsselung aktivieren und bestehende Daten migrieren
 - Sperrbildschirm, automatische Sperre (konfigurierbar), manuelle Sperre, Fehlversuchsschutz
