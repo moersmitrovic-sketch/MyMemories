@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { DevBanner } from '@/components/layout/DevBanner';
+import { SecurityBanner } from '@/components/layout/SecurityBanner';
 import { SearchButton } from '@/components/layout/SearchButton';
 import { useQuickAdd } from '@/components/layout/QuickAdd';
 import { loadDashboardSummary } from '@/services/dashboard';
@@ -38,7 +38,7 @@ export function DashboardPage() {
           </>
         }
       />
-      <DevBanner />
+      <SecurityBanner />
 
       {!summary ? (
         <DashboardSkeleton />

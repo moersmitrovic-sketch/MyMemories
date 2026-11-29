@@ -15,8 +15,16 @@ const SECTIONS: { title: string; text: string }[] = [
     text: 'Fotos werden nur über die Dateiauswahl importiert. Beim Import werden sie lokal neu kodiert – dabei werden Metadaten wie GPS-Standort und Kameradaten entfernt. Kein Bild verlässt das Gerät automatisch.',
   },
   {
-    title: 'Verschlüsselung (ab Phase 6)',
-    text: 'Inhalte werden mit AES-256-GCM verschlüsselt. Der Schlüssel wird aus deiner PIN bzw. deinem Passwort abgeleitet (PBKDF2). Eine kurze PIN schützt vor neugierigen Blicken, aber nicht vor gezielten Angriffen mit Zugriff auf den Gerätespeicher – Details in SECURITY.md.',
+    title: 'Verschlüsselung',
+    text: 'Nach dem Einrichten werden alle Inhalte – auch Fotos – mit AES-256-GCM verschlüsselt. Der Schlüssel wird aus deiner PIN bzw. deinem Passwort abgeleitet (PBKDF2, 600.000 Durchläufe) und existiert entsperrt nur im Arbeitsspeicher. PIN und Passwort werden nie gespeichert.',
+  },
+  {
+    title: 'Was eine PIN leisten kann – und was nicht',
+    text: 'Eine 6-stellige PIN schützt vor neugierigen Personen mit deinem entsperrten iPhone. Wer jedoch eine Kopie des Gerätespeichers besitzt, kann eine kurze PIN durchprobieren. Echten Schutz auch dagegen bietet der Modus „Hoher Schutz“ (nur Passwort). Backups sind immer mit einem langen Passwort verschlüsselt.',
+  },
+  {
+    title: 'Backups',
+    text: 'Backups sind verschlüsselte Dateien, die du selbst speicherst (z. B. „In Dateien sichern“). Es gibt keinen automatischen Upload. Legst du die Datei in iCloud Drive ab, liegt sie dort – aber verschlüsselt.',
   },
   {
     title: 'Daten anderer Menschen',

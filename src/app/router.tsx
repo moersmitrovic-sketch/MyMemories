@@ -19,6 +19,9 @@ import { NotFoundPage } from '@/features/NotFoundPage';
 import { TemplatesPage } from '@/features/templates/TemplatesPage';
 import { FieldEditorPage } from '@/features/templates/FieldEditorPage';
 import { SearchPage } from '@/features/search/SearchPage';
+import { SecuritySetupPage } from '@/features/security/SecuritySetupPage';
+import { ChangePasswordPage, ChangePinPage } from '@/features/security/ChangeSecretPage';
+import { BackupCreatePage, BackupRestorePage } from '@/features/security/BackupPage';
 import { RouteError } from './RouteError';
 
 /**
@@ -52,6 +55,11 @@ export const routes = [
       { path: 'einstellungen/datenbank', element: <DatabasePage /> },
       { path: 'einstellungen/installation', element: <InstallGuidePage /> },
       { path: 'einstellungen/datenschutz', element: <PrivacyPage /> },
+      { path: 'einstellungen/sicherheit/einrichten', element: <SecuritySetupPage /> },
+      { path: 'einstellungen/sicherheit/pin', element: <ChangePinPage /> },
+      { path: 'einstellungen/sicherheit/passwort', element: <ChangePasswordPage /> },
+      { path: 'einstellungen/backup', element: <BackupCreatePage /> },
+      { path: 'einstellungen/wiederherstellen', element: <BackupRestorePage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
