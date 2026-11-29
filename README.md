@@ -12,9 +12,10 @@ Länder-Challenge. Alle Daten bleiben auf deinem Gerät.
 - 🇩🇪 Deutsche Oberfläche, Light & Dark Mode, für das iPhone optimiert
 - 💸 Keine Kosten – nur kostenlose Open-Source-Bausteine
 
-> ⚠️ **Entwicklungsstand: Phase 5 von 7.** PIN-Schutz, Verschlüsselung und Backups folgen in
-> Phase 6. **Bis dahin bitte ausschließlich synthetische Testdaten verwenden** (in der App über
-> „Demo-Daten laden“).
+> ⚠️ **Entwicklungsstand: Phase 6 von 7.** Verschlüsselung, PIN-Sperre und Backups sind fertig.
+> **Bevor du echte Daten speicherst:** Einstellungen → „PIN & Verschlüsselung einrichten“ und
+> danach regelmäßig ein verschlüsseltes Backup erstellen. Zum Ausprobieren gibt es synthetische
+> Demo-Daten. Hosting und abschließende iPhone-Tests folgen in Phase 7.
 
 ## Funktionsumfang
 
@@ -27,7 +28,7 @@ Länder-Challenge. Alle Daten bleiben auf deinem Gerät.
 | Erlebnisse, Timeline mit Suche & Filtern, Fotoverwaltung, Bildeinstellungen | ✅ Phase 3 |
 | Individuelle Vorlagen (14 Feldtypen), globale Suche, Filter & Sortierungen | ✅ Phase 4 |
 | Statistiken (global & je Projekt) & Länder-Challenge mit Offline-Weltkarte | ✅ Phase 5 |
-| PIN, Verschlüsselung, Backup & Wiederherstellung | Phase 6 |
+| PIN/Passwort, AES-256-Verschlüsselung, Auto-Sperre, verschlüsselte Backups & Wiederherstellung | ✅ Phase 6 |
 | Hosting, Offline-Feinschliff, iPhone-Tests | Phase 7 |
 
 Details: [ROADMAP.md](./ROADMAP.md)
@@ -44,7 +45,7 @@ Dann in der Eingabeaufforderung oder PowerShell:
 ```powershell
 git clone <URL-deines-Repositories>
 cd MyMemories
-git checkout claude/mymemories-phase-1-gb4nlt   # Entwicklungsbranch (enthält Phase 1–5)
+git checkout claude/mymemories-phase-1-gb4nlt   # Entwicklungsbranch (enthält Phase 1–6)
 npm install
 npm run dev
 ```
@@ -109,7 +110,7 @@ vite-plugin-pwa (Workbox) · Web Crypto API · Lucide Icons · Vitest
 
 Die App speichert Informationen über andere Menschen. Bitte nur mit deren Einverständnis
 bzw. in angemessenem Umfang. Personen lassen sich vollständig löschen; in den Einstellungen
-kann sämtliche Daten gelöscht werden. Erstelle (ab Phase 6) regelmäßig verschlüsselte Backups –
+kann sämtliche Daten gelöscht werden. Erstelle regelmäßig verschlüsselte Backups (Einstellungen → Backup erstellen) –
 iOS löscht die Daten einer Web-App, wenn sie vom Home-Bildschirm entfernt wird.
 
 ## Lizenz

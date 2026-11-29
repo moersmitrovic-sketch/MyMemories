@@ -308,3 +308,20 @@ abgeleiteten Schlüssel verpackt wird; strenge CSP ohne externe Ursprünge.
 - **Entwicklungsabhängigkeiten** (nur für das Generator-Skript, nicht im App-Bundle):
   `world-atlas` (ISC), `topojson-client` (ISC), `topojson-simplify` (ISC), `d3-geo` (ISC),
   `i18n-iso-countries` (MIT, numerische → Alpha-2-Codes).
+
+## 15. Phase 6 – Sicherheit & Backup
+
+- **`src/security/vault.ts`:** Sicherheitskonfiguration (`meta.security`), Einrichtung, Entsperren,
+  Sperren, PIN/Passwort ändern. Zustand (`loading | unprotected | locked | unlocked`) als externer
+  Store, in React über `useVault()` (useSyncExternalStore).
+- **`AppGate`:** rendert den Router nur im Zustand `unprotected` oder `unlocked`, sonst den
+  `LockScreen`. Gesperrt wird per `lockApp()` (Schlüssel verwerfen + Seite neu laden).
+- **`useAutoLock` / `usePrivacyShield`:** Inaktivitäts-Timer, Prüfung bei Rückkehr aus dem
+  Hintergrund, Unschärfe bei verdeckter App.
+- **`src/db/reencrypt.ts`:** verschlüsselt alle Payloads/Binärdaten tabellenweise in kleinen Blöcken
+  (Krypto außerhalb, kurze Schreibtransaktionen); `countUnencrypted()` für Tests und Diagnose.
+- **`src/services/backup.ts`:** Archiv (JSON + Binärteil) → AES-GCM mit Header als AAD. Restore
+  verschlüsselt mit dem Geräteschlüssel neu und ersetzt alle Tabellen in einer Transaktion;
+  geräteeigene Meta-Einträge (Sicherheit, Fehlversuche) bleiben erhalten.
+- Im Testmodus (`import.meta.env.MODE === 'test'`) nutzt PBKDF2 1 000 statt 600 000 Iterationen,
+  damit die Tests schnell bleiben; Produktions-Builds verwenden immer den vollen Wert.

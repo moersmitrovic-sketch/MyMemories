@@ -85,17 +85,24 @@ Status: ✅ erledigt · 🔜 nächste Phase · ⏳ geplant
   (Zoom per Pinch/Buttons, Verschieben, Antippen → Personen aus dem Land), Markierungen für Kleinststaaten,
   Listen vertretener und fehlender Länder mit Suche, wählbare Bezugsgröße (195 Staaten / 250 Gebiete)
 
-## Phase 6 – Sicherheit & Backup 🔜
+## Phase 6 – Sicherheit & Backup ✅
 
-- Einrichtung von PIN + Passwort, Verschlüsselung aktivieren und bestehende Daten migrieren
-- Sperrbildschirm, automatische Sperre (konfigurierbar), manuelle Sperre, Fehlversuchsschutz
-- Modus „Hoher Schutz“ (nur Passwort)
-- Verschlüsseltes Voll-Backup inkl. Fotos, Vorlagen, Einstellungen; Integritätsprüfung,
-  Versionierung, Wiederherstellung mit Sicherheitsabfrage, Anzeige des letzten Backups
-- Speichern über „In Dateien sichern“
-- Entfernen des Entwicklungshinweises – ab hier Nutzung mit echten Daten möglich
+- ✅ Einrichtungsassistent: PIN (6–12 Ziffern) + Passwort (≥ 12 Zeichen, Stärkeanzeige) oder
+  „Hoher Schutz“ (nur Passwort); Bestätigung, dass ohne Zugangsdaten keine Wiederherstellung möglich ist
+- ✅ AES-256-GCM-Verschlüsselung aller Inhalte inkl. Fotos; zufälliger Datenschlüssel, doppelt verpackt
+  (PIN/Passwort, PBKDF2 600 000); bestehende Daten werden migriert (fortsetzbar)
+- ✅ Sperrbildschirm mit PIN-Tastenfeld und Passwort-Alternative; App startet immer gesperrt
+- ✅ Automatische Sperre (1–60 Minuten oder nur manuell, auch nach Hintergrund), „Jetzt sperren“,
+  Unschärfe im App-Umschalter
+- ✅ Fehlversuchsschutz mit steigenden Wartezeiten, PIN-Sperre nach 10 Fehlversuchen
+- ✅ PIN ändern/entfernen/einrichten, Passwort ändern (jeweils mit Passwortbestätigung)
+- ✅ Verschlüsseltes Voll-Backup (`.mymemories`) mit eigenem Passwort, Versionierung, SHA-256 und
+  GCM-Integritätsprüfung, Speichern über „In Dateien sichern“, Anzeige des letzten Backups,
+  Erinnerung im Dashboard nach 30 Tagen (ohne Benachrichtigung)
+- ✅ Wiederherstellung mit Prüfung, Inhaltsvorschau, Bestätigung „ERSETZEN“ und atomarem Ersetzen
+- ✅ Entwicklungshinweis ersetzt durch Warnhinweis bei ungeschützten Daten
 
-## Phase 7 – PWA, Offline & Feinschliff ⏳
+## Phase 7 – PWA, Offline & Feinschliff 🔜
 
 - Kostenloses HTTPS-Hosting (z. B. GitHub Pages) und Installationstest auf dem iPhone
 - Offline-Tests, Update-Strategie, Splash-Screens

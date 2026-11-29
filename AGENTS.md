@@ -36,7 +36,12 @@ Lies zusätzlich ARCHITECTURE.md und SECURITY.md, bevor du Änderungen vornimmst
 - `console.error` nur mit Fehlertypen, nie mit Inhalten. `console.log` ist verboten (ESLint).
 - Keine `dangerouslySetInnerHTML`, kein `eval`, keine dynamisch geladenen Fremdskripte.
 - Vom Nutzer importierte Bilder nur als Rasterbilder neu kodieren (keine SVG-Uploads).
-- Bis Phase 6 abgeschlossen ist: **nur synthetische Testdaten** – Entwicklungshinweis nicht entfernen.
+- Echte Daten erst nach Einrichtung des Schutzes; den Warnhinweis für ungeschützte Daten
+  (`SecurityBanner`) nicht entfernen. Tests und Demo-Daten bleiben synthetisch.
+- Neue Tabellen oder Felder mit Inhalten müssen in `src/db/reencrypt.ts` und im Backup
+  (`src/services/backup.ts`) berücksichtigt werden – inklusive Test.
+- Ein Lock muss alle entschlüsselten Daten verwerfen (Seite neu laden); keine Inhalte in Caches
+  außerhalb der Datenbank (Service Worker cacht nur App-Dateien).
 
 ## 4. Repository-Hygiene
 

@@ -5,18 +5,18 @@ MyMemories speichert private Informationen über Menschen. Dieses Dokument besch
 nicht leisten kann.** Es werden bewusst keine Versprechen gemacht, die technisch nicht
 haltbar sind.
 
-> **Aktueller Stand (Phase 2):** Kryptografie-Bausteine, Payload-Codec und das
-> verschlüsselungsfähige Datenbankmodell sind implementiert und getestet. PIN-Sperre,
-> aktive Verschlüsselung und verschlüsselte Backups folgen in **Phase 6**.
-> **Bis dahin dürfen ausschließlich synthetische Testdaten verwendet werden.**
+> **Aktueller Stand (Phase 6):** Verschlüsselung, PIN-/Passwort-Sperre, automatische Sperre,
+> Fehlversuchsschutz und verschlüsselte Backups sind implementiert, getestet und im Browser geprüft.
+> **Echte Daten erst speichern, nachdem der Schutz eingerichtet wurde** (Einstellungen →
+> „PIN & Verschlüsselung einrichten“). Bis dahin zeigt das Dashboard einen Warnhinweis.
 
 ## 1. Schutzziele
 
 | Ziel | Maßnahme |
 | --- | --- |
 | Keine Weitergabe an Dritte | Kein Server, keine Registrierung, kein Tracking, keine Analytics, keine Werbung, keine externen Ressourcen; strenge Content-Security-Policy (`default-src 'self'`, `connect-src 'self'`). |
-| Vertraulichkeit der gespeicherten Daten | AES-256-GCM-Verschlüsselung aller Inhalte (ab Phase 6). |
-| Schutz vor Gelegenheitszugriff (Gerät entsperrt in fremder Hand) | App-PIN, automatische und manuelle Sperre (ab Phase 6). |
+| Vertraulichkeit der gespeicherten Daten | AES-256-GCM-Verschlüsselung aller Inhalte inkl. Fotos und Vorschaubilder. |
+| Schutz vor Gelegenheitszugriff (Gerät entsperrt in fremder Hand) | App-PIN, automatische und manuelle Sperre, Unschärfe im App-Umschalter. |
 | Integrität | GCM-Authentifizierung; AAD bindet jeden Chiffretext an Tabelle + Datensatz-ID; Backup-Prüfsumme. |
 | Verfügbarkeit / kein Datenverlust | Versionierte Migrationen, verschlüsselte Backups über die Dateien-App, Bestätigung vor Überschreiben. |
 | Datensparsamkeit beim Fotoimport | Neu-Kodierung per Canvas entfernt EXIF-/GPS-Metadaten (seit Phase 2, im Browser verifiziert). |
@@ -37,7 +37,7 @@ Es wird ausschließlich die im Browser eingebaute **Web Crypto API** verwendet �
 selbst implementierte Kryptografie. Argon2id ist nativ nicht verfügbar; ein späterer
 Wechsel über eine geprüfte WASM-Bibliothek ist dank versionierter KDF-Parameter möglich.
 
-## 3. Schlüsselkonzept (Umsetzung Phase 6)
+## 3. Schlüsselkonzept (implementiert: `src/security/vault.ts`)
 
 ```
                  PIN (≥ 6 Ziffern)                         Passwort (≥ 12 Zeichen, Passphrase)
@@ -56,14 +56,22 @@ Wechsel über eine geprüfte WASM-Bibliothek ist dank versionierter KDF-Paramete
    Ein zufälliger DEK wird erzeugt und zweimal verpackt gespeichert (mit KEK_PIN und KEK_PW).
    Gespeichert werden nur Salts, KDF-Parameter und verpackte Schlüssel – **nie PIN, Passwort oder DEK im Klartext**.
 2. **Entsperren im Alltag** mit der PIN; das Passwort dient als Rückfallebene.
-3. **Fehlversuche:** steigende Wartezeiten ab 5 Fehlversuchen; nach 10 Fehlversuchen wird die
-   PIN-Entsperrung deaktiviert und das Passwort verlangt.
+3. **Fehlversuche** (`src/security/lockout.ts`): 4 freie Versuche, danach Wartezeiten von
+   30 s, 1 min, 5 min, 15 min und 60 min. Nach 10 Fehlversuchen ist die PIN gesperrt, bis mit dem
+   Passwort entsperrt wurde. Gilt auch für Passwortprüfungen beim Ändern von PIN/Passwort.
 4. **Modus „Hoher Schutz“ (optional):** Kein PIN-verpackter DEK; Entsperren nur mit dem Passwort.
    Das ist die einzige Variante, die auch gegen Angreifer mit Kopie des Gerätespeichers hilft.
-5. **Sperren:** Bei Sperre (manuell, nach konfigurierbarer Inaktivität oder Hintergrund-Wechsel)
-   wird der DEK aus dem Speicher entfernt und die Oberfläche neu geladen, damit keine
-   entschlüsselten Daten im React-State verbleiben.
-6. **Migration:** Beim Aktivieren werden alle bestehenden `enc: 'none'`-Payloads einmalig verschlüsselt.
+5. **Sperren:** manuell, nach einstellbarer Inaktivität (1/5/15/30/60 Minuten oder nur manuell) –
+   auch wenn die App länger im Hintergrund war. Dabei wird der DEK aus dem Speicher entfernt und die
+   Seite neu geladen, damit keine entschlüsselten Daten, Bild-URLs oder React-Zustände verbleiben.
+   Die App startet immer gesperrt. Im Hintergrund wird der Inhalt unscharf dargestellt (Best Effort
+   gegen Vorschaubilder im App-Umschalter).
+6. **Migration:** Beim Aktivieren werden alle bestehenden `enc: 'none'`-Payloads verschlüsselt
+   (`src/db/reencrypt.ts`). Der Vorgang ist idempotent und wird nach einer Unterbrechung beim
+   nächsten Entsperren fortgesetzt; die Daten bleiben jederzeit lesbar.
+7. **PIN/Passwort ändern:** erfordert immer das aktuelle Passwort. Der DEK wird dafür kurzzeitig
+   exportierbar entpackt, neu verpackt und verworfen – die Daten selbst werden nicht neu verschlüsselt.
+   Die PIN lässt sich entfernen („Hoher Schutz“) und später wieder einrichten.
 
 ### Warum PIN **und** Passwort?
 
@@ -75,13 +83,23 @@ entsperrte Telefon**, nicht vor forensischen Angriffen. Für echten kryptografis
 ein langes Passwort bzw. der Modus „Hoher Schutz“ nötig – und für Backups ist ein starkes
 Passwort deshalb **Pflicht**.
 
-## 4. Backups (Phase 6)
+## 4. Backups (implementiert: `src/services/backup.ts`)
 
-- Eine Datei (`.mymemories`) mit Klartext-Header (Formatversion, Schema-Version, KDF-Parameter, Salt, IV)
-  und AES-GCM-verschlüsseltem Inhalt (alle Tabellen inkl. Fotos und Vorlagen).
-- Eigener Salt und eigene Schlüsselableitung aus dem **Backup-Passwort (≥ 12 Zeichen, Stärkeprüfung)**.
-- Integritätsprüfung (GCM-Tag + SHA-256) **vor** jeder Wiederherstellung.
-- Wiederherstellen erst nach ausdrücklicher Bestätigung; Ersetzen der Daten in einer Transaktion.
+- Dateiaufbau: `MYMEMBAK` | Header-Länge | Header (JSON) | AES-256-GCM-Chiffretext.
+- Der Header ist nicht geheim, aber als AAD authentifiziert: Formatversion, Schema-Version,
+  App-Version, Erstellungszeit, KDF-Parameter, Salt, IV und SHA-256 des Chiffretexts.
+  Personenzahlen o. Ä. stehen **nur im verschlüsselten Teil**.
+- Eigener Salt und eigene Schlüsselableitung (PBKDF2, 600 000) aus dem **Backup-Passwort
+  (≥ 12 Zeichen, Stärkeprüfung)** – unabhängig von PIN/Passwort des Geräts.
+- Integritätsprüfung vor jeder Wiederherstellung: SHA-256 (unterscheidet „Datei beschädigt“ von
+  „Passwort falsch“), GCM-Authentifizierung und Strukturprüfung des Inhalts. Iterationszahlen aus
+  fremden Dateien sind nach oben begrenzt.
+- Neuere Backup- oder Schema-Versionen werden abgelehnt (Hinweis auf App-Aktualisierung).
+- Inhalt: alle Personen, Projekte, Zuordnungen, Erlebnisse, Vorlagen, Fotos (Original + Vorschau)
+  und Einstellungen. **Nicht enthalten:** PIN/Passwort-Konfiguration und Fehlversuchszähler des Geräts.
+- Wiederherstellen erst nach Prüfung, Vorschau und Eingabe von „ERSETZEN“. Alle Datensätze werden
+  zuerst mit dem Schlüssel des Zielgeräts neu verschlüsselt und dann in **einer** Transaktion
+  ersetzt (alles oder nichts).
 - Speichern über den Teilen-Dialog / „In Dateien sichern“. **Kein automatischer Cloud-Upload.**
   (Hinweis: Legt der Nutzer die Datei selbst in iCloud Drive ab, liegt sie dort – verschlüsselt.)
 
@@ -106,9 +124,23 @@ Diese Grenzen lassen sich mit einer PWA **nicht** beseitigen:
 7. **Vergessene PIN *und* vergessenes Passwort** bedeuten unwiderruflichen Datenverlust.
    Es gibt bewusst keine Hintertür.
 
+### Weitere bekannte Grenzen der Umsetzung
+
+8. **Fehlversuchszähler lokal:** Er steht in derselben Datenbank und kann von jemandem mit
+   Schreibzugriff auf den Gerätespeicher zurückgesetzt werden (siehe „Warum PIN und Passwort?“).
+9. **Unverschlüsselte Datensätze werden akzeptiert:** Damit eine unterbrochene Migration
+   fortgesetzt werden kann, liest die App auch `enc: 'none'`. Wer Schreibzugriff auf den Speicher
+   hat, könnte also Datensätze unterschieben (Integrität, nicht Vertraulichkeit) – sie werden beim
+   nächsten Entsperren verschlüsselt.
+10. **Rechenaufwand:** PBKDF2 mit 600 000 Iterationen dauert auf aktuellen Geräten deutlich unter
+    einer Sekunde (gemessen in Chromium: Entsperren ≈ 0,4 s). Ältere iPhones können länger brauchen.
+11. **Backups im Arbeitsspeicher:** Backup und Wiederherstellung arbeiten vollständig im Speicher.
+    Sehr große Fotosammlungen (mehrere hundert MB) können auf älteren Geräten an Grenzen stoßen.
+
 ## 6. Weitere Regeln
 
 - Keine sensiblen Informationen in Logs: `console.error` erhält nur Fehlertypen, nie Inhalte.
+- Die Tabelle `meta` enthält zusätzlich die Sicherheitskonfiguration (Salts, KDF-Parameter, verpackte Schlüssel) und den Fehlversuchszähler – beides ohne Geheimnisse im Klartext.
 - `localStorage` enthält ausschließlich nicht-sensible UI-Präferenzen: Theme (`mm.theme`) und Personen-Ansicht Liste/Galerie (`mm.personsView`).
 - Die Tabelle `meta` ist unverschlüsselt und darf nie persönliche Inhalte enthalten.
 - Fotos werden nur nach aktiver Auswahl durch den Nutzer importiert und nie hochgeladen.
