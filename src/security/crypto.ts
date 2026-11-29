@@ -19,6 +19,14 @@ export const SALT_LENGTH = 16;
  */
 export const DEFAULT_PBKDF2_ITERATIONS = 600_000;
 
+/**
+ * Iterations used for new secrets. Unit tests run with a low count (Vite mode "test"),
+ * production builds always use the full count.
+ */
+export function kdfIterations(): number {
+  return import.meta.env.MODE === 'test' ? 1_000 : DEFAULT_PBKDF2_ITERATIONS;
+}
+
 export interface EncryptedBytes {
   iv: Uint8Array<ArrayBuffer>;
   ciphertext: ArrayBuffer;
@@ -41,7 +49,7 @@ export function randomBytes(length: number): Uint8Array<ArrayBuffer> {
   return globalThis.crypto.getRandomValues(new Uint8Array(length));
 }
 
-export function createKdfParams(iterations: number = DEFAULT_PBKDF2_ITERATIONS): KdfParams {
+export function createKdfParams(iterations: number = kdfIterations()): KdfParams {
   return { algorithm: 'PBKDF2-SHA256', iterations, salt: randomBytes(SALT_LENGTH) };
 }
 
@@ -102,15 +110,18 @@ export async function wrapDataKey(dataKey: CryptoKey, wrappingKey: CryptoKey): P
   return { iv, ciphertext };
 }
 
-/** Unwraps a data key. The unwrapped key is non-extractable. Throws if the secret was wrong. */
-export async function unwrapDataKey(wrapped: EncryptedBytes, wrappingKey: CryptoKey): Promise<CryptoKey> {
+/**
+ * Unwraps a data key. Throws if the secret was wrong. The key is non-extractable by default;
+ * `extractable` is only used transiently to re-wrap the key when PIN/password change.
+ */
+export async function unwrapDataKey(wrapped: EncryptedBytes, wrappingKey: CryptoKey, extractable = false): Promise<CryptoKey> {
   return subtle().unwrapKey(
     'raw',
     wrapped.ciphertext,
     wrappingKey,
     { name: 'AES-GCM', iv: wrapped.iv },
     { name: 'AES-GCM', length: AES_KEY_LENGTH },
-    false,
+    extractable,
     ['encrypt', 'decrypt'],
   );
 }

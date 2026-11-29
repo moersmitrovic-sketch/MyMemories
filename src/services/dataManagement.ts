@@ -1,12 +1,15 @@
 import { db } from '@/db/database';
 import { CURRENT_SCHEMA_VERSION } from '@/db/migrations';
 import { TABLES } from '@/db/schema';
+import { resetVault } from '@/security/vault';
 
 /** Irreversibly deletes all local data of the app (database tables and caches). */
 export async function deleteAllData(): Promise<void> {
   await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
     await Promise.all(TABLES.map((t) => db.table(t).clear()));
   });
+  // Security configuration lived in the meta table – the app is unprotected again.
+  resetVault();
   try {
     localStorage.removeItem('mm.theme');
   } catch {
