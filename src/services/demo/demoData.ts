@@ -7,7 +7,7 @@ import { db } from '@/db/database';
 import { getMeta, META_KEYS, setMeta } from '@/db/repositories/meta';
 import { createProject, deleteProject } from '@/db/repositories/projects';
 import { createPerson, deletePerson } from '@/db/repositories/persons';
-import { createExperience, deleteExperience } from '@/db/repositories/experiences';
+import { createExperience, deleteExperience, updateExperience } from '@/db/repositories/experiences';
 import { addPhoto } from '@/db/repositories/photos';
 import { updateProject } from '@/db/repositories/projects';
 import { updatePerson } from '@/db/repositories/persons';
@@ -33,6 +33,8 @@ const PROJECTS: { name: string; description: string; icon: string; color: string
   { name: 'Sport', description: 'Lauftreff, Beachvolleyball und Vereinsleben.', icon: 'dumbbell', color: 'coral', motif: 'waves' },
 ];
 
+const MOTIFS: CoverMotif[] = ['mountains', 'waves', 'orbs', 'dunes'];
+
 const FIRST_NAMES = [
   'Lena', 'Jonas', 'Mira', 'Elias', 'Sofia', 'Noah', 'Clara', 'Mateo', 'Yuki', 'Amara', 'Lukas', 'Ines',
   'Omar', 'Freya', 'Tomás', 'Hana', 'Felix', 'Leila', 'Arjun', 'Maja', 'Nico', 'Zoe', 'Emil', 'Aiko',
@@ -52,31 +54,31 @@ const PLACES: { code: string; city: string }[] = [
   { code: 'CA', city: 'Vancouver' }, { code: 'NZ', city: 'Wellington' }, { code: 'MX', city: 'Oaxaca' },
 ];
 
-const EXPERIENCES: { title: string; location: string; description: string; project: number }[] = [
+const EXPERIENCES: { title: string; location: string; description: string; project: number; country?: string }[] = [
   { title: 'Sonnenaufgang am Gipfelkreuz', location: 'Zugspitze', description: 'Um 4 Uhr los, oben mit Tee und Wolkenmeer belohnt.', project: 2 },
   { title: 'Spieleabend mit Lasagne', location: 'WG-Küche', description: 'Drei Runden Siedler, eine legendäre Lasagne.', project: 0 },
-  { title: 'Kennengelernt im Nachtzug', location: 'Nightjet Wien–Venedig', description: 'Stundenlang über Musik und Reisepläne geredet.', project: 1 },
+  { title: 'Kennengelernt im Nachtzug', location: 'Nightjet Wien–Venedig', description: 'Stundenlang über Musik und Reisepläne geredet.', project: 1 , country: 'AT' },
   { title: 'Hüttenabend mit Kaiserschmarrn', location: 'Lamsenjochhütte', description: 'Kartenspiele bei Kerzenlicht nach dem Gewitter.', project: 2 },
   { title: 'Konferenz-Keynote', location: 'Messe Berlin', description: 'Spannender Austausch nach dem Vortrag über Offline-First-Apps.', project: 4 },
   { title: 'Omas 80. Geburtstag', location: 'Gartenfest', description: 'Die ganze Familie an einer langen Tafel.', project: 3 },
   { title: 'Stadtlauf 10 km', location: 'Alsterufer', description: 'Neue Bestzeit – zusammen ins Ziel gesprintet.', project: 5 },
-  { title: 'Streetfood-Tour', location: 'Mercado da Ribeira', description: 'Pastéis de Nata im Akkord probiert.', project: 1 },
+  { title: 'Streetfood-Tour', location: 'Mercado da Ribeira', description: 'Pastéis de Nata im Akkord probiert.', project: 1 , country: 'PT' },
   { title: 'Beachvolleyball-Turnier', location: 'Strandbad', description: 'Platz drei und sehr viel Sonnencreme.', project: 5 },
   { title: 'Mentoring-Lunch', location: 'Café am Markt', description: 'Gute Tipps zur Projektplanung und zum Netzwerken.', project: 4 },
-  { title: 'Tempelbesuch im Herbstlaub', location: 'Kiyomizu-dera', description: 'Gemeinsam die Ahornblätter fotografiert.', project: 1 },
+  { title: 'Tempelbesuch im Herbstlaub', location: 'Kiyomizu-dera', description: 'Gemeinsam die Ahornblätter fotografiert.', project: 1 , country: 'JP' },
   { title: 'Grillabend am See', location: 'Badesee', description: 'Bis spät in die Nacht erzählt und Sterne gezählt.', project: 0 },
   { title: 'Weihnachtsplätzchen backen', location: 'Elternhaus', description: 'Drei Bleche Vanillekipferl, eins davon verbrannt.', project: 3 },
   { title: 'Gratwanderung im Nebel', location: 'Allgäuer Alpen', description: 'Erst nichts gesehen, dann plötzlich Panorama.', project: 2 },
   { title: 'Hackathon-Wochenende', location: 'Coworking Space', description: 'Prototyp gebaut, Pizza gegessen, Jury überzeugt.', project: 4 },
   { title: 'Kochkurs Ramen', location: 'Kochschule', description: 'Brühe 12 Stunden gekocht – hat sich gelohnt.', project: 0 },
   { title: 'Fahrradtour an der Küste', location: 'Ostseeküstenradweg', description: '70 km Gegenwind und ein großartiges Fischbrötchen.', project: 5 },
-  { title: 'Sprachtandem', location: 'Bibliothek', description: 'Deutsch gegen Portugiesisch – mit viel Gelächter.', project: 1 },
-  { title: 'Hochzeit von Cousine Ida', location: 'Weingut', description: 'Getanzt bis zum Morgengrauen.', project: 3 },
+  { title: 'Sprachtandem', location: 'Bibliothek', description: 'Deutsch gegen Portugiesisch – mit viel Gelächter.', project: 1 , country: 'PT' },
+  { title: 'Hochzeit von Cousine Ida', location: 'Weingut', description: 'Getanzt bis zum Morgengrauen.', project: 3 , country: 'IT' },
   { title: 'Bouldern am Feierabend', location: 'Boulderhalle', description: 'Endlich die gelbe Route geschafft.', project: 5 },
   { title: 'Konzert unter freiem Himmel', location: 'Stadtpark', description: 'Spontan gekommen, Lieblingsband entdeckt.', project: 0 },
-  { title: 'Wüstencamp unter Sternen', location: 'Wadi Rum', description: 'Die klarste Milchstraße, die wir je gesehen haben.', project: 1 },
+  { title: 'Wüstencamp unter Sternen', location: 'Wadi Rum', description: 'Die klarste Milchstraße, die wir je gesehen haben.', project: 1 , country: 'JO' },
   { title: 'Teamtag mit Workshop', location: 'Seminarhaus', description: 'Design Sprint und gemeinsames Abendessen.', project: 4 },
-  { title: 'Schneeschuhwanderung', location: 'Bregenzerwald', description: 'Fußspuren von Gämsen entdeckt.', project: 2 },
+  { title: 'Schneeschuhwanderung', location: 'Bregenzerwald', description: 'Fußspuren von Gämsen entdeckt.', project: 2 , country: 'AT' },
 ];
 
 /** Inserts the synthetic demo data set. Returns the number of created persons. */
@@ -156,7 +158,7 @@ export async function loadDemoData(now: number = Date.now()): Promise<number> {
       date: toIsoDate(date),
       time: rand.chance(0.5) ? `${String(rand.int(8, 21)).padStart(2, '0')}:${rand.pick(['00', '15', '30', '45'])}` : null,
       location: def.location,
-      countryCode: null,
+      countryCode: def.country ?? null,
       description: def.description,
       rating: rand.chance(0.7) ? rand.int(3, 5) : null,
       customValues: {},
@@ -167,6 +169,24 @@ export async function loadDemoData(now: number = Date.now()): Promise<number> {
       { projectId: manifest.projectIds[def.project] ?? null, personIds: rand.sample(manifest.personIds, rand.int(1, 3)) },
       now - (EXPERIENCES.length - index) * day * 3,
     );
+    if (index % 3 !== 2) {
+      const project = PROJECTS[def.project]!;
+      const colors = getProjectColor(rand.pick(['ocean', 'sky', 'sand', 'forest', 'coral', 'plum', 'amber', 'rose']));
+      const photoIds: ID[] = [];
+      for (let n = rand.int(1, 3); n > 0; n--) {
+        const image = svgToBuffer(createCoverSvg(rand, colors.from, colors.to, n === 1 ? project.motif : rand.pick(MOTIFS)));
+        photoIds.push(
+          await addPhoto({
+            ownerType: 'experience',
+            ownerId: experience.id,
+            meta: { mimeType: 'image/svg+xml', width: 960, height: 600, byteSize: image.byteLength, caption: '' },
+            data: image,
+            thumbnail: image,
+          }),
+        );
+      }
+      await updateExperience(experience.id, { photoIds });
+    }
     manifest.experienceIds.push(experience.id);
   }
 

@@ -75,3 +75,17 @@ export async function deletePhotosOfOwner(ownerType: PhotoOwnerType, ownerId: ID
   await db.photos.bulkDelete(ids);
   await db.photoBlobs.bulkDelete(ids);
 }
+
+/** Updates editable photo metadata (currently the caption). */
+export async function updatePhotoMeta(id: ID, patch: Partial<Pick<PhotoMeta, 'caption'>>): Promise<void> {
+  const record = await db.photos.get(id);
+  if (!record) throw new Error('Foto nicht gefunden');
+  const meta = await getCodec().decode(record.payload, aadFor(TABLE, id));
+  const payload = await getCodec().encode({ ...meta, ...patch }, aadFor(TABLE, id));
+  await db.photos.update(id, { payload });
+}
+
+export async function getPhotos(ids: ID[]): Promise<Photo[]> {
+  const records = await db.photos.bulkGet(ids);
+  return Promise.all(records.filter((r): r is PhotoRecord => r !== undefined).map(decodePhoto));
+}
