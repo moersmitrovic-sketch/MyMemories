@@ -38,15 +38,22 @@ Status: ✅ erledigt · 🔜 nächste Phase · ⏳ geplant
 - ✅ Personenübersicht mit Schnellfilter (Name, Ort, Land), Ansicht Liste/Galerie wird gemerkt
 - ✅ Formular-Bausteine (Textzeilen, Datum, Auswahl-Sheets, Chips, Bild-, Symbol- und Farbauswahl)
 
-## Phase 3 – Erlebnisse, Timeline & Fotos 🔜
+## Phase 3 – Erlebnisse, Timeline & Fotos ✅
 
-- Erlebnisse erstellen/bearbeiten/löschen, mehrere Personen, Projekt, Bewertung
-- Chronologische Timeline (gruppiert nach Monat/Jahr), Suche & Filter
-- Gemeinsame Erlebnisse im Personenprofil
-- Bilder für Erlebnisse (Bausteine aus Phase 2 wiederverwenden), Bildreihenfolge, Bildunterschriften
-- Einstellungen zur Bildkomprimierung in der Oberfläche
+- ✅ Erlebnisse erstellen/bearbeiten/löschen: Titel, Datum, optionale Uhrzeit, Ort, Land,
+  Beschreibung, mehrere Personen (durchsuchbare Auswahl), Projekt, Bewertung (1–5 Sterne)
+- ✅ Vorauswahl aus Personenprofil (`?person=`) und Projekt (`?projekt=`), Schnellzugriff im Dashboard
+- ✅ Chronologische Timeline, gruppiert nach Monat (fixierte Monatsüberschriften), bildstarke Karten
+- ✅ Suche (Titel, Ort, Land, Beschreibung, Personen, Projekt) und kombinierbare Filter
+  (Projekt, Person, Jahr, Mindestbewertung, nur mit Fotos), Sortierung neueste/älteste zuerst
+- ✅ Erlebnis-Detailseite mit Titelbild, Personen, Projekt, Fotogalerie
+- ✅ Fotos je Erlebnis: Mehrfachimport, Reihenfolge (erstes Foto = Titelbild, „Als Titelbild“),
+  Bildunterschriften, Vollbildansicht, Löschen mit Bestätigung
+- ✅ Gemeinsame Erlebnisse im Personenprofil (nach Jahren) mit „Erlebnis hinzufügen“
+- ✅ Einstellungen: Fotos verkleinern (1600/2048/3072 px), Qualität, Metadaten entfernen
+- ✅ Synthetische Demo-Erlebnisse mit generierten Bildern und Ländern
 
-## Phase 4 – Vorlagen, Suche & Filter ⏳
+## Phase 4 – Vorlagen, Suche & Filter 🔜
 
 - Vorlageneditor je Projekt (Personen- und Erlebnisvorlage), 14 Feldtypen,
   Pflichtfeld, Standardwert, Auswahloptionen, Umsortieren

@@ -61,7 +61,7 @@ src/
 │   ├── dashboard/
 │   ├── projects/
 │   ├── persons/
-│   ├── experiences/      (Phase 3)
+│   ├── experiences/      Timeline, Detail, Formular
 │   ├── statistics/       (Phase 5)
 │   └── settings/
 ├── components/form/      Formular-Bausteine (Textzeilen, Datum, Länder-, Bild-, Symbol-, Farbauswahl)
@@ -209,7 +209,7 @@ Hash-Routing (`/#/…`), deutsche Pfade:
 | `/`                           | Übersicht (Dashboard)                   | Phase 1 ✅ |
 | `/projekte`, `/projekte/neu`, `/projekte/:id`, `/projekte/:id/bearbeiten` | Projekte | Phase 2 ✅ |
 | `/personen`, `/personen/neu`, `/personen/:id?bereich=…`, `/personen/:id/bearbeiten` | Personen & Profil | Phase 2 ✅ |
-| `/erlebnisse`, `/erlebnisse/:id`, `/erlebnisse/neu` | Erlebnisse         | Phase 3  |
+| `/erlebnisse`, `/erlebnisse/neu?person=…&projekt=…`, `/erlebnisse/:id`, `/erlebnisse/:id/bearbeiten` | Timeline & Erlebnisse | Phase 3 ✅ |
 | `/statistiken`                | Statistiken & Länder-Challenge          | Phase 5  |
 | `/einstellungen` (+ `/datenbank`, `/installation`, `/datenschutz`) | Einstellungen | Phase 1 ✅ |
 
@@ -249,3 +249,18 @@ abgeleiteten Schlüssel verpackt wird; strenge CSP ohne externe Ursprünge.
   (Base64). Bereitstellung über den iOS-Teilen-Dialog bzw. Download (`saveFile`).
 - **Navigation:** Unterseiten nutzen eine sticky, transluzente `NavBar`; der Profilbereich steht in
   der URL (`?bereich=fotos`), sodass Zurück-Navigation und Neuladen den Bereich erhalten.
+
+## 12. Phase 3 – Ergänzungen
+
+- **Service `src/services/experiences.ts`:** `loadExperienceIndex` (Timeline), `loadExperienceDetail`,
+  `saveExperience` (Daten, Personen, Projekt, neue/entfernte Fotos in einem Schritt),
+  Foto-Operationen (`addExperiencePhotos`, `moveExperiencePhoto`, `removeExperiencePhoto`).
+- **Fotoreihenfolge:** `ExperienceData.photoIds` (im verschlüsselten Payload) bestimmt die Reihenfolge;
+  der erste Eintrag ist das Titelbild. `orderPhotos` hängt Fotos, die (z. B. nach einem Abbruch)
+  nicht in der Liste stehen, robust hinten an – es geht kein Foto verloren.
+- **Bildunterschriften** liegen im verschlüsselbaren Foto-Payload (`PhotoMeta.caption`).
+- **Suche/Filter/Gruppierung** sind reine Funktionen (`filterExperiences`, `groupByMonth`,
+  `availableYears`) und laufen nach dem Entschlüsseln im Speicher; Phase 4 erweitert sie um
+  Zusatzfelder und die globale Suche.
+- **Neue UI-Bausteine:** `StarRating`, `Switch`, `PersonPickerSheet`, `OptionPickerSheet`,
+  `PhotoDraftGrid`, `TimelineCard`; `DateRow` unterstützt jetzt auch Uhrzeiten.
