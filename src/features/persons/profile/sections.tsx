@@ -5,6 +5,8 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FactList } from '@/components/ui/FactList';
+import { CustomFieldValues } from '@/components/form/CustomFields';
+import { isEmptyValue } from '@/domain/fields';
 import { Avatar } from '@/components/ui/Avatar';
 import { PhotoGrid } from '@/components/ui/PhotoGrid';
 import { PhotoImage } from '@/components/ui/PhotoImage';
@@ -124,9 +126,21 @@ export function MasterDataSection({ profile }: { profile: PersonProfile }) {
     ['Kennengelernt in', person.metPlace],
     ['Einwilligung', CONSENT_LABEL[person.consent]],
   ];
+  const projectFields = profile.memberships
+    .map((m) => ({ membership: m, project: profile.projectsById.get(m.projectId), template: profile.personTemplates.get(m.projectId) }))
+    .filter((x) => x.project && x.template && x.template.fields.length > 0);
   return (
     <div className="space-y-4">
       <FactList items={rows} />
+      {projectFields.map(({ membership, project, template }) => (
+        <section key={membership.id}>
+          <h3 className="mb-1.5 mt-6 px-4 text-[13px] font-medium uppercase tracking-wide text-muted">{project!.name}</h3>
+          <CustomFieldValues fields={template!.fields} values={membership.customValues} />
+          {template!.fields.every((f) => isEmptyValue(membership.customValues[f.id])) && (
+            <p className="px-4 text-[15px] text-subtle">Noch keine Angaben.</p>
+          )}
+        </section>
+      ))}
       <FactList
         items={[
           ['Angelegt', new Date(person.createdAt).toLocaleDateString('de-DE')],

@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router';
-import { Plus, Search, Users, X } from 'lucide-react';
+import { ArrowDownUp, Plus, Search, Users, X } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { listPersons } from '@/db/repositories/persons';
+import { FilterChip } from '@/components/ui/FilterChip';
+import { OptionPickerSheet } from '@/components/form/OptionPickerSheet';
+import { SearchButton } from '@/components/layout/SearchButton';
 import { getCountry } from '@/lib/countries';
-import { personDisplayName, type Person } from '@/domain/types';
+import type { ConsentStatus, ID } from '@/domain/types';
+import { countriesOf, EMPTY_PERSON_FILTERS, filterPersons, loadSearchData, type PersonFilters, type PersonSort } from '@/services/search';
 import { PersonGallery, PersonList } from './components/PersonViews';
 
 type ViewMode = 'list' | 'gallery';
@@ -24,23 +27,24 @@ function readView(): ViewMode {
   }
 }
 
-const normalize = (v: string) => v.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const SORT_LABEL: Record<PersonSort, string> = {
+  name: 'Name A–Z',
+  updated: 'Zuletzt bearbeitet',
+  created: 'Zuletzt hinzugefügt',
+  met: 'Zuletzt kennengelernt',
+};
 
-/** Simple local filter; the full global search follows in phase 4. */
-export function matchesPerson(person: Person, query: string): boolean {
-  const q = normalize(query.trim());
-  if (!q) return true;
-  const haystack = [person.firstName, person.lastName, person.nickname, person.city, getCountry(person.countryCode)?.name ?? '']
-    .map(normalize)
-    .join(' ');
-  return q.split(/\s+/).every((part) => haystack.includes(part));
-}
+const CONSENT_LABEL: Record<ConsentStatus, string> = { unknown: 'Einwilligung offen', given: 'Einwilligung erteilt', 'not-required': 'Einwilligung nicht nötig' };
+
+type Picker = 'project' | 'country' | 'consent' | 'sort' | null;
 
 export function PersonsPage() {
-  const persons = useLiveQuery(listPersons, []);
+  const data = useLiveQuery(loadSearchData, []);
   const [view, setViewState] = useState<ViewMode>(readView);
-  const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState<PersonFilters>(EMPTY_PERSON_FILTERS);
+  const [picker, setPicker] = useState<Picker>(null);
   const navigate = useNavigate();
+  const set = (patch: Partial<PersonFilters>) => setFilters((f) => ({ ...f, ...patch }));
 
   const setView = (next: ViewMode) => {
     setViewState(next);
@@ -51,22 +55,23 @@ export function PersonsPage() {
     }
   };
 
-  const visible = useMemo(
-    () =>
-      (persons ?? [])
-        .filter((p) => matchesPerson(p, query))
-        .sort((a, b) => personDisplayName(a).localeCompare(personDisplayName(b), 'de')),
-    [persons, query],
-  );
+  const visible = useMemo(() => (data ? filterPersons(data.persons, filters, data) : []), [data, filters]);
+  const countries = useMemo(() => countriesOf(data?.persons ?? []), [data]);
+  const persons = data?.persons;
+  const project = filters.projectId ? data?.projectsById.get(filters.projectId) : undefined;
+  const country = getCountry(filters.countryCode);
 
   return (
     <>
       <PageHeader
         title="Personen"
         actions={
-          <Button size="icon" className="h-10 w-10" aria-label="Person hinzufügen" onClick={() => navigate('/personen/neu')}>
-            <Plus className="h-5 w-5" strokeWidth={2.5} />
-          </Button>
+          <>
+            <SearchButton />
+            <Button size="icon" className="h-10 w-10" aria-label="Person hinzufügen" onClick={() => navigate('/personen/neu')}>
+              <Plus className="h-5 w-5" strokeWidth={2.5} />
+            </Button>
+          </>
         }
       />
       {persons && persons.length === 0 ? (
@@ -83,17 +88,26 @@ export function PersonsPage() {
           <div className="mb-3 flex h-10 items-center gap-2 rounded-xl bg-fill px-3">
             <Search className="h-4 w-4 shrink-0 text-muted" />
             <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Name, Ort oder Land"
+              value={filters.query}
+              onChange={(e) => set({ query: e.target.value })}
+              placeholder="Name, Ort, Notiz, Zusatzfeld …"
               aria-label="Personen durchsuchen"
               className="h-full min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted"
             />
-            {query && (
-              <button type="button" aria-label="Suche leeren" onClick={() => setQuery('')} className="text-muted">
+            {filters.query && (
+              <button type="button" aria-label="Suche leeren" onClick={() => set({ query: '' })} className="text-muted">
                 <X className="h-4 w-4" />
               </button>
             )}
+          </div>
+          <div className="-mx-5 mb-3 flex gap-2 overflow-x-auto px-5 pb-1 scrollbar-none" role="toolbar" aria-label="Filter">
+            <FilterChip label={project?.name ?? 'Projekt'} active={Boolean(project)} onClick={() => setPicker('project')} onClear={() => set({ projectId: null })} />
+            <FilterChip label={country ? `${country.flag} ${country.name}` : 'Land'} active={Boolean(country)} onClick={() => setPicker('country')} onClear={() => set({ countryCode: null })} />
+            <FilterChip label={filters.consent ? CONSENT_LABEL[filters.consent] : 'Einwilligung'} active={filters.consent !== null} onClick={() => setPicker('consent')} onClear={() => set({ consent: null })} />
+            <button type="button" onClick={() => setPicker('sort')} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-fill px-3.5 text-[15px] font-medium active:bg-fill-strong">
+              <ArrowDownUp className="h-4 w-4" />
+              {SORT_LABEL[filters.sort]}
+            </button>
           </div>
           <SegmentedControl<ViewMode>
             ariaLabel="Darstellung"
@@ -106,7 +120,7 @@ export function PersonsPage() {
             className="mb-4"
           />
           {persons && visible.length === 0 ? (
-            <EmptyState icon={Search} title="Keine Treffer" description={`Niemand passt zu „${query}“.`} />
+            <EmptyState icon={Search} title="Keine Treffer" description="Passe Suche oder Filter an." />
           ) : view === 'list' ? (
             <PersonList persons={visible} />
           ) : (
@@ -119,6 +133,45 @@ export function PersonsPage() {
           )}
         </>
       )}
+
+      <OptionPickerSheet
+        open={picker === 'project'}
+        title="Nach Projekt filtern"
+        value={filters.projectId}
+        options={[{ value: null as ID | null, label: 'Alle Projekte' }, ...(data?.projects ?? []).map((p) => ({ value: p.id as ID | null, label: p.name }))]}
+        onSelect={(projectId) => set({ projectId })}
+        onClose={() => setPicker(null)}
+      />
+      <OptionPickerSheet
+        open={picker === 'country'}
+        title="Nach Land filtern"
+        value={filters.countryCode}
+        options={[
+          { value: null as string | null, label: 'Alle Länder' },
+          ...countries.map((code) => ({ value: code as string | null, label: `${getCountry(code)?.flag ?? ''}  ${getCountry(code)?.name ?? code}` })),
+        ]}
+        onSelect={(countryCode) => set({ countryCode })}
+        onClose={() => setPicker(null)}
+      />
+      <OptionPickerSheet
+        open={picker === 'consent'}
+        title="Nach Einwilligung filtern"
+        value={filters.consent}
+        options={[
+          { value: null as ConsentStatus | null, label: 'Alle' },
+          ...(['unknown', 'given', 'not-required'] as ConsentStatus[]).map((c) => ({ value: c as ConsentStatus | null, label: CONSENT_LABEL[c] })),
+        ]}
+        onSelect={(consent) => set({ consent })}
+        onClose={() => setPicker(null)}
+      />
+      <OptionPickerSheet
+        open={picker === 'sort'}
+        title="Sortierung"
+        value={filters.sort}
+        options={(Object.keys(SORT_LABEL) as PersonSort[]).map((sort) => ({ value: sort, label: SORT_LABEL[sort] }))}
+        onSelect={(sort) => set({ sort })}
+        onClose={() => setPicker(null)}
+      />
     </>
   );
 }

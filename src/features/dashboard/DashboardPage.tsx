@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DevBanner } from '@/components/layout/DevBanner';
+import { SearchButton } from '@/components/layout/SearchButton';
 import { useQuickAdd } from '@/components/layout/QuickAdd';
 import { loadDashboardSummary } from '@/services/dashboard';
 import { formatToday } from '@/lib/format';
@@ -29,9 +30,12 @@ export function DashboardPage() {
         eyebrow={formatToday()}
         title="Übersicht"
         actions={
-          <Button size="icon" onClick={quickAdd.open} aria-label="Hinzufügen" className="h-10 w-10">
-            <Plus className="h-5 w-5" strokeWidth={2.5} />
-          </Button>
+          <>
+            <SearchButton />
+            <Button size="icon" onClick={quickAdd.open} aria-label="Hinzufügen" className="h-10 w-10">
+              <Plus className="h-5 w-5" strokeWidth={2.5} />
+            </Button>
+          </>
         }
       />
       <DevBanner />

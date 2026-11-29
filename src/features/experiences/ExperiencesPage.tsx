@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router';
-import { ArrowDownUp, CalendarHeart, ChevronDown, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowDownUp, CalendarHeart, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { NavBar } from '@/components/ui/NavBar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -9,7 +9,6 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { PersonPickerSheet } from '@/components/form/PersonPickerSheet';
 import { OptionPickerSheet } from '@/components/form/OptionPickerSheet';
 import { personDisplayName, type ID } from '@/domain/types';
-import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 import {
   activeFilterCount,
@@ -22,6 +21,7 @@ import {
   type ExperienceFilters,
 } from '@/services/experiences';
 import { TimelineCard } from './components/TimelineCard';
+import { FilterChip } from '@/components/ui/FilterChip';
 
 async function loadTimeline() {
   const index = await loadExperienceIndex();
@@ -183,21 +183,5 @@ export function ExperiencesPage() {
         onClose={() => setPicker(null)}
       />
     </>
-  );
-}
-
-function FilterChip({ label, active, onClick, onClear, toggle }: { label: string; active: boolean; onClick: () => void; onClear?: () => void; toggle?: boolean }) {
-  return (
-    <span className={cn('flex h-9 shrink-0 items-center rounded-full text-[15px] font-medium', active ? 'bg-accent text-accent-contrast' : 'bg-fill text-text')}>
-      <button type="button" onClick={onClick} aria-pressed={toggle ? active : undefined} className="flex h-full items-center gap-1 pl-3.5 pr-3">
-        {label}
-        {!toggle && !active && <ChevronDown className="h-4 w-4 opacity-60" />}
-      </button>
-      {active && onClear && (
-        <button type="button" onClick={onClear} aria-label={`Filter ${label} entfernen`} className="-ml-1.5 flex h-full items-center pr-3">
-          <X className="h-4 w-4" />
-        </button>
-      )}
-    </span>
   );
 }

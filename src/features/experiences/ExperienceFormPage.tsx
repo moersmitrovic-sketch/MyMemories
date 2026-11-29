@@ -13,13 +13,16 @@ import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ProjectIcon } from '@/features/projects/components/ProjectIcon';
 import { getProjectColor } from '@/domain/projectAppearance';
-import { personDisplayName, type ExperienceData, type ID } from '@/domain/types';
+import { personDisplayName, type CustomValues, type ExperienceData, type ID } from '@/domain/types';
 import { getCountry } from '@/lib/countries';
 import { toIsoDate } from '@/lib/format';
 import { useGoBack } from '@/hooks/useGoBack';
 import { loadExperienceIndex, saveExperience, validateExperience } from '@/services/experiences';
 import { getExperience } from '@/db/repositories/experiences';
 import { ImageImportError } from '@/services/images';
+import { CustomFieldsSection } from '@/components/form/CustomFields';
+import { templateKey } from '@/db/repositories/templates';
+import { initialValues, validateCustomValues } from '@/domain/fields';
 
 type Draft = Omit<ExperienceData, 'photoIds' | 'customValues'>;
 
@@ -43,6 +46,7 @@ export function ExperienceFormPage() {
   const [existingPhotoIds, setExistingPhotoIds] = useState<ID[]>([]);
   const [removedPhotoIds, setRemovedPhotoIds] = useState<ID[]>([]);
   const [newPhotos, setNewPhotos] = useState<File[]>([]);
+  const [customValues, setCustomValues] = useState<CustomValues | null>(null);
   const [picker, setPicker] = useState<'persons' | 'project' | 'country' | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -59,6 +63,7 @@ export function ExperienceFormPage() {
       setPersonIds(experience.personIds);
       setProjectId(experience.projectId);
       setExistingPhotoIds(experience.photoIds);
+      setCustomValues(experience.customValues);
     });
     return () => {
       active = false;
@@ -73,15 +78,19 @@ export function ExperienceFormPage() {
     [personIds, index],
   );
 
+  const fields = projectId ? (index?.templates.get(templateKey(projectId, 'experience'))?.fields ?? []) : [];
+  // New experiences start with the template defaults; existing values are kept (also of other projects).
+  const values = customValues ?? initialValues(fields);
+
   const save = async () => {
     if (!draft) return;
     const data: Draft = { ...draft, title: draft.title.trim(), location: draft.location.trim(), description: draft.description.trim() };
-    const validation = validateExperience(data);
+    const validation = { ...validateExperience(data), ...validateCustomValues(fields, values) };
     setErrors(validation);
     if (Object.keys(validation).length) return window.scrollTo({ top: 0, behavior: 'smooth' });
     setSaving(true);
     try {
-      const id = await saveExperience(experienceId ?? null, { data, projectId, personIds, newPhotos, removedPhotoIds });
+      const id = await saveExperience(experienceId ?? null, { data, projectId, personIds, newPhotos, removedPhotoIds, customValues: values });
       void navigate(`/erlebnisse/${id}`, { replace: true });
     } catch (err) {
       setErrors({ form: err instanceof ImageImportError ? err.message : 'Speichern fehlgeschlagen. Bitte erneut versuchen.' });
@@ -154,6 +163,10 @@ export function ExperienceFormPage() {
           <FormSection title="Projekt">
             <PickerRow label="Projekt" placeholder="Kein Projekt" value={project?.name ?? null} onClick={() => setPicker('project')} />
           </FormSection>
+
+          {project && (
+            <CustomFieldsSection title={`${project.name} · Zusatzfelder`} fields={fields} values={values} onChange={setCustomValues} errors={errors} />
+          )}
 
           <FormSection title="Beschreibung">
             <TextAreaRow label="Was ist passiert?" value={draft.description} onChange={(description) => update({ description })} rows={5} maxLength={10_000} />

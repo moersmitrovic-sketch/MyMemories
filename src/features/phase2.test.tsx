@@ -8,7 +8,6 @@ import { createProject, listProjects } from '@/db/repositories/projects';
 import { createPerson, listMemberships, listPersons } from '@/db/repositories/persons';
 import { emptyPersonData } from '@/domain/types';
 import { db } from '@/db/database';
-import { matchesPerson } from './persons/PersonsPage';
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -136,10 +135,14 @@ describe('person management', () => {
     expect(await db.persons.count()).toBe(0);
   });
 
-  it('filters persons by name, place and country', () => {
-    const p = { ...emptyPersonData(), id: '1', firstName: 'Zoë', city: 'Lyon', countryCode: 'FR', createdAt: 0, updatedAt: 0 };
-    expect(matchesPerson(p, 'zoe')).toBe(true);
-    expect(matchesPerson(p, 'frankreich lyon')).toBe(true);
-    expect(matchesPerson(p, 'berlin')).toBe(false);
+  it('filters persons by name, place and country', async () => {
+    await createPerson({ ...emptyPersonData(), firstName: 'Zoë', city: 'Lyon', countryCode: 'FR' });
+    await createPerson({ ...emptyPersonData(), firstName: 'Ben', city: 'Berlin' });
+    renderAt('/personen');
+    const user = userEvent.setup();
+    await screen.findByText('Zoë');
+    await user.type(screen.getByLabelText('Personen durchsuchen'), 'frankreich lyon');
+    expect(screen.getByText('Zoë')).toBeInTheDocument();
+    expect(screen.queryByText('Ben')).not.toBeInTheDocument();
   });
 });

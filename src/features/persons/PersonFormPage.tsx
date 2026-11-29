@@ -9,9 +9,12 @@ import { ImagePicker } from '@/components/form/ImagePicker';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { getPerson, listMemberships } from '@/db/repositories/persons';
+import { indexTemplates, listTemplates, templateKey } from '@/db/repositories/templates';
+import { CustomFieldsSection } from '@/components/form/CustomFields';
+import { initialValues, validateCustomValues } from '@/domain/fields';
 import { listProjects } from '@/db/repositories/projects';
 import { getProjectColor } from '@/domain/projectAppearance';
-import { emptyPersonData, type ConsentStatus, type ID, type PersonData } from '@/domain/types';
+import { emptyPersonData, type ConsentStatus, type CustomValues, type ID, type PersonData } from '@/domain/types';
 import { getCountry } from '@/lib/countries';
 import { toIsoDate } from '@/lib/format';
 import { savePerson, validatePersonData } from '@/services/persons';
@@ -36,6 +39,8 @@ export function PersonFormPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const projects = useLiveQuery(() => listProjects({ includeArchived: true }), []);
+  const templates = useLiveQuery(async () => indexTemplates(await listTemplates()), []);
+  const [projectValues, setProjectValues] = useState<Record<ID, CustomValues>>({});
 
   const [draft, setDraft] = useState<Draft | null>(() => (personId ? null : emptyDraft()));
   const [projectIds, setProjectIds] = useState<ID[]>(() => {
@@ -59,6 +64,7 @@ export function PersonFormPage() {
       setDraft(data);
       setProfilePhotoId(profilePhotoId);
       setProjectIds(memberships.map((m) => m.projectId));
+      setProjectValues(Object.fromEntries(memberships.map((m) => [m.projectId, m.customValues])));
     });
     return () => {
       active = false;
@@ -66,6 +72,8 @@ export function PersonFormPage() {
   }, [personId]);
 
   const update = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
+  const fieldsOf = (projectId: ID) => templates?.get(templateKey(projectId, 'person'))?.fields ?? [];
+  const valuesFor = (projectId: ID): CustomValues => projectValues[projectId] ?? initialValues(fieldsOf(projectId));
   const goBack = useGoBack('/personen');
   const cancel = () => {
     if (personId) void navigate(`/personen/${personId}`, { replace: true });
@@ -85,6 +93,11 @@ export function PersonFormPage() {
       metPlace: draft.metPlace.trim(),
     };
     const validation = validatePersonData(trimmed);
+    for (const projectId of projectIds) {
+      for (const [fieldId, message] of Object.entries(validateCustomValues(fieldsOf(projectId), valuesFor(projectId)))) {
+        validation[`${projectId}:${fieldId}`] = message;
+      }
+    }
     setErrors(validation);
     if (Object.keys(validation).length) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -92,7 +105,8 @@ export function PersonFormPage() {
     }
     setSaving(true);
     try {
-      const id = await savePerson(personId ?? null, { data: trimmed, projectIds, profilePhoto: photo });
+      const values = Object.fromEntries(projectIds.map((projectId) => [projectId, valuesFor(projectId)]));
+      const id = await savePerson(personId ?? null, { data: trimmed, projectIds, profilePhoto: photo, projectValues: values });
       void navigate(`/personen/${id}`, { replace: true });
     } catch (err) {
       setErrors({ form: err instanceof ImageImportError ? err.message : 'Speichern fehlgeschlagen. Bitte erneut versuchen.' });
@@ -172,6 +186,24 @@ export function PersonFormPage() {
               <p className="px-4 py-3 text-[15px] text-muted">Noch keine Projekte vorhanden.</p>
             )}
           </FormSection>
+
+          {(projects ?? [])
+            .filter((p) => projectIds.includes(p.id))
+            .map((project) => (
+              <CustomFieldsSection
+                key={project.id}
+                title={`${project.name} · Zusatzfelder`}
+                fields={fieldsOf(project.id)}
+                values={valuesFor(project.id)}
+                onChange={(values) => setProjectValues((current) => ({ ...current, [project.id]: values }))}
+                errors={Object.fromEntries(
+                  Object.entries(errors)
+                    .filter(([key]) => key.startsWith(`${project.id}:`))
+                    .map(([key, message]) => [key.slice(project.id.length + 1), message]),
+                )}
+                footer="Diese Angaben gelten nur innerhalb dieses Projekts."
+              />
+            ))}
 
           <FormSection title="Notizen">
             <TextAreaRow label="Allgemeine Notizen" value={draft.notes} onChange={(notes) => update({ notes })} rows={5} maxLength={10_000} />

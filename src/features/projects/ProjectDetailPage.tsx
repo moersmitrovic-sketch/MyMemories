@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router';
-import { Archive, ArchiveRestore, CalendarHeart, CalendarPlus, Layers, Trash2, UserPlus, Users } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDownUp, CalendarHeart, CalendarPlus, Search, SlidersHorizontal, X, Layers, Trash2, UserPlus, Users } from 'lucide-react';
 import { NavBar, NavTextButton } from '@/components/ui/NavBar';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -15,6 +15,16 @@ import { formatNumber } from '@/lib/format';
 import { PersonList } from '@/features/persons/components/PersonViews';
 import { ExperienceList } from '@/features/experiences/components/ExperienceList';
 import { ProjectCoverArt } from './components/ProjectTile';
+import { FilterChip } from '@/components/ui/FilterChip';
+import { OptionPickerSheet } from '@/components/form/OptionPickerSheet';
+import { formatFieldValue, isFilterableField } from '@/domain/fields';
+import type { FieldDefinition } from '@/domain/types';
+import {
+  EMPTY_PROJECT_FILTERS,
+  filterProjectExperiences,
+  filterProjectPersons,
+  type ProjectContentFilters,
+} from '@/services/search';
 
 type Tab = 'persons' | 'experiences';
 
@@ -24,6 +34,8 @@ export function ProjectDetailPage() {
   const detail = useLiveQuery(() => loadProjectDetail(projectId), [projectId]);
   const [tab, setTab] = useState<Tab>('persons');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [filters, setFilters] = useState<ProjectContentFilters>(EMPTY_PROJECT_FILTERS);
+  const [fieldPicker, setFieldPicker] = useState<FieldDefinition | null>(null);
 
   if (detail === null) {
     return (
@@ -35,6 +47,8 @@ export function ProjectDetailPage() {
   }
 
   const project = detail?.project;
+  const visiblePersons = detail ? filterProjectPersons(detail, filters) : [];
+  const visibleExperiences = detail ? filterProjectExperiences(detail, filters) : [];
 
   return (
     <>
@@ -80,14 +94,24 @@ export function ProjectDetailPage() {
             ]}
           />
 
+          <ProjectFilterBar
+            fields={(tab === 'persons' ? detail.personTemplate : detail.experienceTemplate)?.fields.filter((f) => !f.archived && isFilterableField(f)) ?? []}
+            filters={filters}
+            onChange={setFilters}
+            onPickField={setFieldPicker}
+            tab={tab}
+          />
+
           {tab === 'persons' ? (
             <div className="space-y-3">
-              {detail.persons.length === 0 ? (
+              {detail.persons.length > 0 && visiblePersons.length === 0 ? (
+                <EmptyState icon={Search} title="Keine Treffer" description="Passe Suche oder Filter an." />
+              ) : detail.persons.length === 0 ? (
                 <Card>
                   <EmptyState icon={Users} title="Noch niemand in diesem Projekt" description="Füge Personen hinzu oder ordne bestehende Personen über ihr Profil zu." />
                 </Card>
               ) : (
-                <PersonList persons={detail.persons} />
+                <PersonList persons={visiblePersons} />
               )}
               <Button variant="tinted" size="lg" onClick={() => navigate(`/personen/neu?projekt=${project.id}`)}>
                 <UserPlus className="h-5 w-5" /> Person hinzufügen
@@ -95,18 +119,25 @@ export function ProjectDetailPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {detail.experiences.length === 0 ? (
+              {detail.experiences.length > 0 && visibleExperiences.length === 0 ? (
+                <EmptyState icon={Search} title="Keine Treffer" description="Passe Suche oder Filter an." />
+              ) : detail.experiences.length === 0 ? (
                 <Card>
                   <EmptyState icon={CalendarHeart} title="Noch keine Erlebnisse" description="Halte gemeinsame Momente in diesem Projekt fest." />
                 </Card>
               ) : (
-                <ExperienceList experiences={detail.experiences} personsById={detail.personsById} projectsById={detail.projectsById} />
+                <ExperienceList experiences={visibleExperiences} personsById={detail.personsById} projectsById={detail.projectsById} />
               )}
               <Button variant="tinted" size="lg" onClick={() => navigate(`/erlebnisse/neu?projekt=${project.id}`)}>
                 <CalendarPlus className="h-5 w-5" /> Erlebnis hinzufügen
               </Button>
             </div>
           )}
+
+          <ListGroup title="Vorlagen" footer="Eigene Zusatzfelder für Personen und Erlebnisse in diesem Projekt.">
+            <ListRow icon={SlidersHorizontal} iconClassName="bg-accent" label="Personenprofil-Vorlage" detail={String(detail.personTemplate?.fields.filter((f) => !f.archived).length ?? 0)} to={`/projekte/${project.id}/vorlagen?art=person`} />
+            <ListRow icon={SlidersHorizontal} iconClassName="bg-accent" label="Erlebnis-Vorlage" detail={String(detail.experienceTemplate?.fields.filter((f) => !f.archived).length ?? 0)} to={`/projekte/${project.id}/vorlagen?art=erlebnis`} />
+          </ListGroup>
 
           <ListGroup footer="Archivierte Projekte erscheinen nicht mehr in der Übersicht. Beim Löschen bleiben Personen und Erlebnisse erhalten.">
             <ListRow
@@ -117,6 +148,29 @@ export function ProjectDetailPage() {
             />
             <ListRow icon={Trash2} iconClassName="bg-danger" label="Projekt löschen" destructive onClick={() => setConfirmDelete(true)} />
           </ListGroup>
+
+          <OptionPickerSheet<string | boolean | null>
+            open={fieldPicker !== null}
+            title={fieldPicker?.label ?? ''}
+            value={filters.fieldFilters.find((f) => f.fieldId === fieldPicker?.id)?.value ?? null}
+            options={[
+              { value: null, label: 'Alle' },
+              ...(fieldPicker?.type === 'boolean'
+                ? [{ value: true, label: 'Ja' }, { value: false, label: 'Nein' }]
+                : (fieldPicker?.options ?? []).filter((o) => !o.archived).map((o) => ({ value: o.id, label: o.label }))),
+            ]}
+            onSelect={(value) =>
+              fieldPicker &&
+              setFilters((f) => ({
+                ...f,
+                fieldFilters: [
+                  ...f.fieldFilters.filter((x) => x.fieldId !== fieldPicker.id),
+                  ...(value === null ? [] : [{ fieldId: fieldPicker.id, value }]),
+                ],
+              }))
+            }
+            onClose={() => setFieldPicker(null)}
+          />
 
           <ConfirmSheet
             open={confirmDelete}
@@ -133,5 +187,67 @@ export function ProjectDetailPage() {
         </div>
       )}
     </>
+  );
+}
+
+interface ProjectFilterBarProps {
+  tab: Tab;
+  fields: FieldDefinition[];
+  filters: ProjectContentFilters;
+  onChange: (filters: ProjectContentFilters) => void;
+  onPickField: (field: FieldDefinition) => void;
+}
+
+/** Search field, custom field filters and sort toggle inside a project. */
+function ProjectFilterBar({ tab, fields, filters, onChange, onPickField }: ProjectFilterBarProps) {
+  const sortLabel =
+    tab === 'persons'
+      ? filters.personSort === 'name' ? 'Name A–Z' : 'Zuletzt hinzugefügt'
+      : filters.experienceSort === 'newest' ? 'Neueste zuerst' : 'Älteste zuerst';
+  const toggleSort = () =>
+    onChange(
+      tab === 'persons'
+        ? { ...filters, personSort: filters.personSort === 'name' ? 'added' : 'name' }
+        : { ...filters, experienceSort: filters.experienceSort === 'newest' ? 'oldest' : 'newest' },
+    );
+  return (
+    <div className="space-y-2.5">
+      <div className="flex h-10 items-center gap-2 rounded-xl bg-fill px-3">
+        <Search className="h-4 w-4 shrink-0 text-muted" />
+        <input
+          value={filters.query}
+          onChange={(e) => onChange({ ...filters, query: e.target.value })}
+          placeholder={tab === 'persons' ? 'Im Projekt suchen' : 'Erlebnisse durchsuchen'}
+          aria-label="Im Projekt suchen"
+          className="h-full min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted"
+        />
+        {filters.query && (
+          <button type="button" aria-label="Suche leeren" onClick={() => onChange({ ...filters, query: '' })} className="text-muted">
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 scrollbar-none" role="toolbar" aria-label="Filter">
+        {fields.map((field) => {
+          const active = filters.fieldFilters.find((f) => f.fieldId === field.id);
+          const label = active
+            ? `${field.label}: ${field.type === 'boolean' ? (active.value ? 'Ja' : 'Nein') : formatFieldValue({ ...field, type: 'singleSelect' }, active.value as string)}`
+            : field.label;
+          return (
+            <FilterChip
+              key={field.id}
+              label={label}
+              active={Boolean(active)}
+              onClick={() => onPickField(field)}
+              onClear={() => onChange({ ...filters, fieldFilters: filters.fieldFilters.filter((f) => f.fieldId !== field.id) })}
+            />
+          );
+        })}
+        <button type="button" onClick={toggleSort} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-fill px-3.5 text-[15px] font-medium active:bg-fill-strong">
+          <ArrowDownUp className="h-4 w-4" />
+          {sortLabel}
+        </button>
+      </div>
+    </div>
   );
 }

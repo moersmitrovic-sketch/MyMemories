@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowDown, ArrowUp, ChevronDown, Layers, Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { SearchButton } from '@/components/layout/SearchButton';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -43,6 +44,7 @@ export function ProjectsPage() {
                 {editing ? 'Fertig' : 'Sortieren'}
               </Button>
             )}
+            <SearchButton />
             <Button size="icon" className="h-10 w-10" aria-label="Projekt erstellen" onClick={() => navigate('/projekte/neu')}>
               <Plus className="h-5 w-5" strokeWidth={2.5} />
             </Button>

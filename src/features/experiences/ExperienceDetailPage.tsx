@@ -15,6 +15,7 @@ import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { ListGroup, ListRow } from '@/components/ui/ListGroup';
 import { Sheet } from '@/components/ui/Sheet';
 import { ProjectIcon } from '@/features/projects/components/ProjectIcon';
+import { CustomFieldValues } from '@/components/form/CustomFields';
 import { deleteExperience } from '@/db/repositories/experiences';
 import { updatePhotoMeta } from '@/db/repositories/photos';
 import { addExperiencePhotos, loadExperienceDetail, moveExperiencePhoto, removeExperiencePhoto } from '@/services/experiences';
@@ -118,6 +119,8 @@ export function ExperienceDetailPage() {
         {experience.description && (
           <p className="select-text whitespace-pre-line text-[17px] leading-relaxed">{experience.description}</p>
         )}
+
+        {detail.template && <CustomFieldValues fields={detail.template.fields} values={experience.customValues} />}
 
         <section>
           <h2 className="mb-3 text-[20px] font-bold tracking-tight">

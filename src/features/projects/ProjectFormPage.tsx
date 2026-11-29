@@ -9,7 +9,8 @@ import { getProject } from '@/db/repositories/projects';
 import { DEFAULT_PROJECT_COLOR, DEFAULT_PROJECT_ICON, getProjectColor } from '@/domain/projectAppearance';
 import { saveProject } from '@/services/projects';
 import { ProjectIcon } from './components/ProjectIcon';
-import { Layers } from 'lucide-react';
+import { ChevronRight, Layers } from 'lucide-react';
+import { Link } from 'react-router';
 import type { ID } from '@/domain/types';
 
 interface Draft {
@@ -124,8 +125,22 @@ export function ProjectFormPage() {
             <ColorPicker value={draft.color} onChange={(c) => update({ color: c })} />
           </FormSection>
 
-          <FormSection title="Vorlagen" footer="Eigene Felder für Personen und Erlebnisse dieses Projekts folgen in Phase 4.">
-            <div className="px-4 py-3 text-[15px] text-muted">Personenprofil- und Erlebnis-Vorlage sind angelegt (noch ohne Zusatzfelder).</div>
+          <FormSection
+            title="Vorlagen"
+            footer="Eigene Felder für Personen und Erlebnisse dieses Projekts, z. B. „Niveau“ oder „Lieblingsessen“."
+          >
+            {projectId ? (
+              <>
+                <Link to={`/projekte/${projectId}/vorlagen?art=person`} className="flex min-h-[52px] items-center justify-between border-b border-separator px-4 text-[17px] active:bg-fill">
+                  Personenprofil-Vorlage <ChevronRight className="h-4 w-4 text-subtle" strokeWidth={2.5} />
+                </Link>
+                <Link to={`/projekte/${projectId}/vorlagen?art=erlebnis`} className="flex min-h-[52px] items-center justify-between px-4 text-[17px] active:bg-fill">
+                  Erlebnis-Vorlage <ChevronRight className="h-4 w-4 text-subtle" strokeWidth={2.5} />
+                </Link>
+              </>
+            ) : (
+              <div className="px-4 py-3 text-[15px] text-muted">Vorlagen kannst du nach dem ersten Sichern bearbeiten.</div>
+            )}
           </FormSection>
         </div>
       )}

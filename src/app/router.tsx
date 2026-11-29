@@ -16,6 +16,9 @@ import { ExperiencesPage } from '@/features/experiences/ExperiencesPage';
 import { ExperienceFormPage } from '@/features/experiences/ExperienceFormPage';
 import { ExperienceDetailPage } from '@/features/experiences/ExperienceDetailPage';
 import { NotFoundPage } from '@/features/NotFoundPage';
+import { TemplatesPage } from '@/features/templates/TemplatesPage';
+import { FieldEditorPage } from '@/features/templates/FieldEditorPage';
+import { SearchPage } from '@/features/search/SearchPage';
 import { RouteError } from './RouteError';
 
 /**
@@ -33,6 +36,8 @@ export const routes = [
       { path: 'projekte/neu', element: <ProjectFormPage /> },
       { path: 'projekte/:projectId', element: <ProjectDetailPage /> },
       { path: 'projekte/:projectId/bearbeiten', element: <ProjectFormPage /> },
+      { path: 'projekte/:projectId/vorlagen', element: <TemplatesPage /> },
+      { path: 'projekte/:projectId/vorlagen/:kind/:fieldId', element: <FieldEditorPage /> },
       { path: 'personen', element: <PersonsPage /> },
       { path: 'personen/neu', element: <PersonFormPage /> },
       { path: 'personen/:personId', element: <PersonProfilePage /> },
@@ -41,6 +46,7 @@ export const routes = [
       { path: 'erlebnisse/neu', element: <ExperienceFormPage /> },
       { path: 'erlebnisse/:experienceId', element: <ExperienceDetailPage /> },
       { path: 'erlebnisse/:experienceId/bearbeiten', element: <ExperienceFormPage /> },
+      { path: 'suche', element: <SearchPage /> },
       { path: 'statistiken', element: <StatisticsPage /> },
       { path: 'einstellungen', element: <SettingsPage /> },
       { path: 'einstellungen/datenbank', element: <DatabasePage /> },
