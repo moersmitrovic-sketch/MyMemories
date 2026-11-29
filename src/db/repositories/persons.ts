@@ -107,3 +107,33 @@ export async function listMemberships(filter: { personId?: ID; projectId?: ID } 
       : db.memberships.toCollection();
   return Promise.all((await collection.toArray()).map(decodeMembership));
 }
+
+/**
+ * Synchronises the project assignments of a person. Existing memberships (and their
+ * project specific data) are kept for projects that remain selected.
+ */
+export async function setPersonProjects(personId: ID, projectIds: ID[], now: number = Date.now()): Promise<void> {
+  const existing = await db.memberships.where('personId').equals(personId).toArray();
+  const wanted = new Set(projectIds);
+  const existingIds = new Set(existing.map((m) => m.projectId));
+  const toAdd = await Promise.all(
+    [...wanted].filter((id) => !existingIds.has(id)).map((projectId) => buildMembership(personId, projectId, now)),
+  );
+  const toRemove = existing.filter((m) => !wanted.has(m.projectId)).map((m) => m.id);
+  await db.transaction('rw', db.memberships, async () => {
+    await db.memberships.bulkDelete(toRemove);
+    await db.memberships.bulkAdd(toAdd);
+  });
+}
+
+/** Updates project specific data of a person (e.g. notes within one project). */
+export async function updateMembership(personId: ID, projectId: ID, patch: Partial<MembershipData>): Promise<void> {
+  const record = await db.memberships.where('[personId+projectId]').equals([personId, projectId]).first();
+  if (!record) throw new Error('Zuordnung nicht gefunden');
+  const current = await decodeMembership(record);
+  const payload = await getCodec().encode(
+    { customValues: current.customValues, notes: current.notes, ...patch },
+    aadFor(MEMBERSHIP_TABLE, record.id),
+  );
+  await db.memberships.update(record.id, { payload, updatedAt: Date.now() });
+}
