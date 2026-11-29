@@ -1,9 +1,10 @@
 import { db } from '@/db/database';
 import { decodeProject, decodeProjects, createProject, updateProject } from '@/db/repositories/projects';
-import { decodePerson } from '@/db/repositories/persons';
+import { decodeMembership, decodePerson } from '@/db/repositories/persons';
+import { decodeTemplate } from '@/db/repositories/templates';
 import { decodeExperiences, sortExperiencesChronologically } from '@/db/repositories/experiences';
 import { deletePhoto } from '@/db/repositories/photos';
-import { personDisplayName, type Experience, type ID, type Person, type Project, type ProjectData } from '@/domain/types';
+import { personDisplayName, type Experience, type ID, type Membership, type Person, type Project, type ProjectData, type Template } from '@/domain/types';
 import { representedCountries } from './dashboard';
 import { importPhotos } from './photos';
 
@@ -58,15 +59,20 @@ export interface ProjectDetail {
   experiences: Experience[];
   personsById: Map<ID, Person>;
   projectsById: Map<ID, Project>;
+  /** Project specific data per person (custom values, notes). */
+  membershipsByPerson: Map<ID, Membership>;
+  personTemplate: Template | null;
+  experienceTemplate: Template | null;
   stats: { persons: number; experiences: number; countries: number; photos: number };
 }
 
 export async function loadProjectDetail(projectId: ID): Promise<ProjectDetail | null> {
   const record = await db.projects.get(projectId);
   if (!record) return null;
-  const [membershipRecords, experienceRecords] = await Promise.all([
+  const [membershipRecords, experienceRecords, templateRecords] = await Promise.all([
     db.memberships.where('projectId').equals(projectId).toArray(),
     db.experiences.where('projectId').equals(projectId).toArray(),
+    db.templates.where('projectId').equals(projectId).toArray(),
   ]);
   const experienceIds = experienceRecords.map((e) => e.id);
   const links = await db.experiencePersons.where('experienceId').anyOf(experienceIds).toArray();
@@ -87,6 +93,8 @@ export async function loadProjectDetail(projectId: ID): Promise<ProjectDetail | 
     .filter((p) => memberIds.has(p.id))
     .sort((a, b) => personDisplayName(a).localeCompare(personDisplayName(b), 'de'));
   const experiences = sortExperiencesChronologically(await decodeExperiences(experienceRecords, links));
+  const memberships = await Promise.all(membershipRecords.map(decodeMembership));
+  const templates = await Promise.all(templateRecords.map(decodeTemplate));
 
   return {
     project,
@@ -94,6 +102,9 @@ export async function loadProjectDetail(projectId: ID): Promise<ProjectDetail | 
     experiences,
     personsById: new Map(allPersons.map((p) => [p.id, p])),
     projectsById: new Map([[project.id, project]]),
+    membershipsByPerson: new Map(memberships.map((m) => [m.personId, m])),
+    personTemplate: templates.find((t) => t.kind === 'person') ?? null,
+    experienceTemplate: templates.find((t) => t.kind === 'experience') ?? null,
     stats: {
       persons: persons.length,
       experiences: experiences.length,

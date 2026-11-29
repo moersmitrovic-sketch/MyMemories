@@ -56,3 +56,16 @@ export async function saveTemplateFields(templateId: ID, fields: FieldDefinition
   );
   await db.templates.update(templateId, { payload, updatedAt: Date.now() });
 }
+
+export async function listTemplates(): Promise<Template[]> {
+  return Promise.all((await db.templates.toArray()).map(decodeTemplate));
+}
+
+/** Indexes decoded templates as `${projectId}:${kind}`. */
+export function templateKey(projectId: ID, kind: TemplateKind): string {
+  return `${projectId}:${kind}`;
+}
+
+export function indexTemplates(templates: Template[]): Map<string, Template> {
+  return new Map(templates.map((t) => [templateKey(t.projectId, t.kind), t]));
+}

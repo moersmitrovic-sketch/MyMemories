@@ -6,13 +6,17 @@
 import { db } from '@/db/database';
 import { getMeta, META_KEYS, setMeta } from '@/db/repositories/meta';
 import { createProject, deleteProject } from '@/db/repositories/projects';
-import { createPerson, deletePerson } from '@/db/repositories/persons';
+import { createPerson, deletePerson, updateMembership } from '@/db/repositories/persons';
+import { getTemplate, saveTemplateFields } from '@/db/repositories/templates';
+import { createField } from '@/domain/fields';
+import { createId } from '@/lib/id';
 import { createExperience, deleteExperience, updateExperience } from '@/db/repositories/experiences';
 import { addPhoto } from '@/db/repositories/photos';
 import { updateProject } from '@/db/repositories/projects';
 import { updatePerson } from '@/db/repositories/persons';
 import { getProjectColor } from '@/domain/projectAppearance';
-import { emptyPersonData, type ExperienceData, type ID } from '@/domain/types';
+import { emptyPersonData, type CustomValues, type ExperienceData, type FieldDefinition, type FieldType, type ID, type TemplateKind } from '@/domain/types';
+import type { SeededRandom } from '@/lib/random';
 import { createSeededRandom } from '@/lib/random';
 import { toIsoDate } from '@/lib/format';
 import { createAvatarSvg, createCoverSvg, svgToBuffer, type CoverMotif } from './syntheticImages';
@@ -106,6 +110,8 @@ export async function loadDemoData(now: number = Date.now()): Promise<number> {
     manifest.projectIds.push(project.id);
   }
 
+  const demoFields = await setupDemoTemplates(manifest.projectIds);
+
   const personCount = 26;
   for (let i = 0; i < personCount; i++) {
     const firstName = FIRST_NAMES[i % FIRST_NAMES.length]!;
@@ -135,6 +141,10 @@ export async function loadDemoData(now: number = Date.now()): Promise<number> {
       [...new Set(projectIds)],
       createdAt,
     );
+    for (const projectId of new Set(projectIds)) {
+      const fields = demoFields.get(`${projectId}:person`);
+      if (fields) await updateMembership(person.id, projectId, { customValues: demoValues(fields, rand) });
+    }
     if (rand.chance(0.8)) {
       const avatar = svgToBuffer(createAvatarSvg(rand));
       const photoId = await addPhoto({
@@ -161,7 +171,10 @@ export async function loadDemoData(now: number = Date.now()): Promise<number> {
       countryCode: def.country ?? null,
       description: def.description,
       rating: rand.chance(0.7) ? rand.int(3, 5) : null,
-      customValues: {},
+      customValues: (() => {
+        const fields = demoFields.get(`${manifest.projectIds[def.project]}:experience`);
+        return fields ? demoValues(fields, rand) : {};
+      })(),
       photoIds: [],
     };
     const experience = await createExperience(
@@ -206,4 +219,80 @@ export async function removeDemoData(): Promise<void> {
   for (const id of manifest.personIds) await deletePerson(id);
   for (const id of manifest.projectIds) await deleteProject(id);
   await db.meta.delete(META_KEYS.demoData);
+}
+
+// ---------------------------------------------------------------------------
+// Demo templates (custom fields) with value generators
+// ---------------------------------------------------------------------------
+
+interface DemoField {
+  field: FieldDefinition;
+  value: (rand: SeededRandom) => CustomValues[string];
+}
+
+function demoField(type: FieldType, label: string, sortOrder: number, options: string[] = [], extra: Partial<FieldDefinition> = {}): FieldDefinition {
+  return { ...createField(type, sortOrder), label, options: options.map((o) => ({ id: createId(), label: o })), ...extra };
+}
+
+function pickOption(field: FieldDefinition) {
+  return (rand: SeededRandom) => rand.pick(field.options).id;
+}
+
+function pickOptions(field: FieldDefinition) {
+  return (rand: SeededRandom) => rand.sample(field.options, rand.int(1, 2)).map((o) => o.id);
+}
+
+/** project index → kind → fields */
+function demoTemplateDefinitions(): Record<number, Partial<Record<TemplateKind, DemoField[]>>> {
+  const hobbies = demoField('multiSelect', 'Gemeinsame Hobbys', 1, ['Kochen', 'Musik', 'Spieleabende', 'Kino', 'Reisen']);
+  const condition = demoField('singleSelect', 'Kondition', 0, ['Gemütlich', 'Sportlich', 'Gipfelstürmer']);
+  const sports = demoField('multiSelect', 'Sportarten', 0, ['Laufen', 'Volleyball', 'Bouldern', 'Radfahren']);
+  const level = demoField('singleSelect', 'Niveau', 1, ['Anfänger', 'Fortgeschritten', 'Profi']);
+  return {
+    0: {
+      person: [
+        { field: demoField('shortText', 'Lieblingsessen', 0, [], { description: 'Was kocht man für sie oder ihn?' }), value: (r) => r.pick(['Ramen', 'Lasagne', 'Falafel', 'Pho', 'Käsespätzle', 'Tacos']) },
+        { field: hobbies, value: pickOptions(hobbies) },
+      ],
+    },
+    1: {
+      experience: [
+        { field: demoField('shortText', 'Unterkunft', 0), value: (r) => r.pick(['Hostel', 'Ferienwohnung', 'Zelt', 'Pension']) },
+        { field: demoField('boolean', 'Würde wiederkommen', 1), value: (r) => r.chance(0.8) },
+      ],
+    },
+    2: {
+      person: [{ field: condition, value: pickOption(condition) }],
+      experience: [
+        { field: demoField('number', 'Höhenmeter', 0), value: (r) => r.int(4, 18) * 100 },
+        { field: demoField('place', 'Hütte', 1), value: (r) => r.pick(['Lamsenjochhütte', 'Prinz-Luitpold-Haus', 'Rappenseehütte']) },
+      ],
+    },
+    5: {
+      person: [
+        { field: sports, value: pickOptions(sports) },
+        { field: level, value: pickOption(level) },
+      ],
+      experience: [{ field: demoField('number', 'Distanz (km)', 0), value: (r) => r.int(5, 42) }],
+    },
+  };
+}
+
+async function setupDemoTemplates(projectIds: ID[]): Promise<Map<string, DemoField[]>> {
+  const result = new Map<string, DemoField[]>();
+  for (const [index, kinds] of Object.entries(demoTemplateDefinitions())) {
+    const projectId = projectIds[Number(index)];
+    if (!projectId) continue;
+    for (const [kind, fields] of Object.entries(kinds) as [TemplateKind, DemoField[]][]) {
+      const template = await getTemplate(projectId, kind);
+      if (!template) continue;
+      await saveTemplateFields(template.id, fields.map((f) => f.field));
+      result.set(`${projectId}:${kind}`, fields);
+    }
+  }
+  return result;
+}
+
+function demoValues(fields: DemoField[], rand: SeededRandom): CustomValues {
+  return Object.fromEntries(fields.map(({ field, value }) => [field.id, value(rand)]));
 }

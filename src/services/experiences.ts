@@ -10,9 +10,11 @@ import {
 import { decodePerson } from '@/db/repositories/persons';
 import { decodeProjects } from '@/db/repositories/projects';
 import { decodePhoto, deletePhoto } from '@/db/repositories/photos';
+import { decodeTemplate, indexTemplates } from '@/db/repositories/templates';
 import { getCountry } from '@/lib/countries';
 import { parseIsoDate } from '@/lib/format';
-import { personDisplayName, type Experience, type ExperienceData, type ID, type Person, type Photo, type Project } from '@/domain/types';
+import { personDisplayName, type CustomValues, type Experience, type ExperienceData, type ID, type Person, type Photo, type Project, type Template } from '@/domain/types';
+import { searchTextOf } from '@/domain/fields';
 import { importPhotos } from './photos';
 
 // ---------------------------------------------------------------------------
@@ -25,20 +27,24 @@ export interface ExperienceIndex {
   projects: Project[];
   personsById: Map<ID, Person>;
   projectsById: Map<ID, Project>;
+  /** Templates keyed by `${projectId}:${kind}` */
+  templates: Map<string, Template>;
 }
 
 /** Everything the timeline needs. All reads first, decoding afterwards (liveQuery safe). */
 export async function loadExperienceIndex(): Promise<ExperienceIndex> {
-  const [experienceRecords, links, personRecords, projectRecords] = await Promise.all([
+  const [experienceRecords, links, personRecords, projectRecords, templateRecords] = await Promise.all([
     db.experiences.toArray(),
     db.experiencePersons.toArray(),
     db.persons.toArray(),
     db.projects.toArray(),
+    db.templates.toArray(),
   ]);
-  const [experiences, persons, projects] = await Promise.all([
+  const [experiences, persons, projects, templates] = await Promise.all([
     decodeExperiences(experienceRecords, links),
     Promise.all(personRecords.map(decodePerson)),
     decodeProjects(projectRecords),
+    Promise.all(templateRecords.map(decodeTemplate)),
   ]);
   return {
     experiences: sortExperiencesChronologically(experiences),
@@ -46,6 +52,7 @@ export async function loadExperienceIndex(): Promise<ExperienceIndex> {
     projects,
     personsById: new Map(persons.map((p) => [p.id, p])),
     projectsById: new Map(projects.map((p) => [p.id, p])),
+    templates: indexTemplates(templates),
   };
 }
 
@@ -55,6 +62,8 @@ export interface ExperienceDetail {
   project: Project | null;
   /** Ordered: the first photo is the cover. */
   photos: Photo[];
+  /** Experience template of the project (if any). */
+  template: Template | null;
 }
 
 /** Orders photos by the experience's photoIds; photos missing from that list are appended. */
@@ -72,21 +81,26 @@ export async function loadExperienceDetail(id: ID): Promise<ExperienceDetail | n
     db.photos.where('[ownerType+ownerId]').equals(['experience', id]).toArray(),
   ]);
   if (!record) return null;
-  const [personRecords, projectRecords] = await Promise.all([
+  const [personRecords, projectRecords, templateRecords] = await Promise.all([
     db.persons.bulkGet(links.map((l) => l.personId)),
     record.projectId ? db.projects.where('id').equals(record.projectId).toArray() : Promise.resolve([]),
+    record.projectId
+      ? db.templates.where('[projectId+kind]').equals([record.projectId, 'experience']).toArray()
+      : Promise.resolve([]),
   ]);
   const experience = await decodeExperience(record, links.map((l) => l.personId));
-  const [persons, projects, photos] = await Promise.all([
+  const [persons, projects, photos, templates] = await Promise.all([
     Promise.all(personRecords.filter((p) => p !== undefined).map(decodePerson)),
     decodeProjects(projectRecords),
     Promise.all(photoRecords.map(decodePhoto)),
+    Promise.all(templateRecords.map(decodeTemplate)),
   ]);
   return {
     experience,
     persons: persons.sort((a, b) => personDisplayName(a).localeCompare(personDisplayName(b), 'de')),
     project: projects[0] ?? null,
     photos: orderPhotos(photos, experience.photoIds),
+    template: templates[0] ?? null,
   };
 }
 
@@ -114,6 +128,8 @@ export interface ExperienceFormInput {
   newPhotos: File[];
   /** Existing photos that should be deleted. */
   removedPhotoIds: ID[];
+  /** Custom field values (experience template); merged with existing values. */
+  customValues?: CustomValues;
 }
 
 export function validateExperience(data: Pick<ExperienceData, 'title' | 'date' | 'time' | 'rating'>): Record<string, string> {
@@ -137,11 +153,12 @@ export async function saveExperience(experienceId: ID | null, input: ExperienceF
     const current = await getExperience(id);
     if (!current) throw new Error('Erlebnis nicht gefunden');
     photoIds = current.photoIds.filter((pid) => !removed.has(pid));
-    await updateExperience(id, { ...input.data, photoIds }, { projectId: input.projectId, personIds: input.personIds });
+    const customValues = { ...current.customValues, ...input.customValues };
+    await updateExperience(id, { ...input.data, photoIds, customValues }, { projectId: input.projectId, personIds: input.personIds });
   } else {
     id = (
       await createExperience(
-        { ...input.data, photoIds: [], customValues: {} },
+        { ...input.data, photoIds: [], customValues: input.customValues ?? {} },
         { projectId: input.projectId, personIds: input.personIds },
       )
     ).id;
@@ -211,7 +228,7 @@ const normalize = (v: string) => v.normalize('NFKD').replace(/[̀-ͯ]/g, '').toL
 export function filterExperiences(
   experiences: Experience[],
   filters: ExperienceFilters,
-  lookup: { personsById: Map<ID, Person>; projectsById: Map<ID, Project> },
+  lookup: { personsById: Map<ID, Person>; projectsById: Map<ID, Project>; templates?: Map<string, Template> },
 ): Experience[] {
   const terms = normalize(filters.query.trim()).split(/\s+/).filter(Boolean);
   const result = experiences.filter((e) => {
@@ -228,6 +245,7 @@ export function filterExperiences(
           e.description,
           getCountry(e.countryCode)?.name ?? '',
           e.projectId ? (lookup.projectsById.get(e.projectId)?.name ?? '') : '',
+          e.projectId ? searchTextOf(lookup.templates?.get(`${e.projectId}:experience`)?.fields ?? [], e.customValues) : '',
           ...e.personIds.map((id) => {
             const p = lookup.personsById.get(id);
             return p ? `${p.firstName} ${p.lastName} ${p.nickname}` : '';

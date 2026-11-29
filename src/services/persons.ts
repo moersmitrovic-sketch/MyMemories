@@ -1,12 +1,13 @@
 import { db } from '@/db/database';
-import { createPerson, decodeMembership, decodePerson, setPersonProjects, updatePerson } from '@/db/repositories/persons';
+import { createPerson, decodeMembership, decodePerson, listMemberships, setPersonProjects, updateMembership, updatePerson } from '@/db/repositories/persons';
+import { decodeTemplate } from '@/db/repositories/templates';
 import { decodeExperiences, sortExperiencesChronologically } from '@/db/repositories/experiences';
 import { decodeProjects } from '@/db/repositories/projects';
 import { decodePhoto, loadPhotoData } from '@/db/repositories/photos';
 import { parseIsoDate, toIsoDate } from '@/lib/format';
 import { bytesToBase64 } from '@/security/encoding';
 import { getCountry } from '@/lib/countries';
-import type { Experience, ID, IsoDate, Membership, Person, PersonData, Photo, Project } from '@/domain/types';
+import type { CustomValues, Experience, ID, IsoDate, Membership, Person, PersonData, Photo, Project, Template } from '@/domain/types';
 import { importPhotos } from './photos';
 
 const DAY = 86_400_000;
@@ -99,6 +100,8 @@ export interface PersonProfile {
   photos: Photo[];
   personsById: Map<ID, Person>;
   projectsById: Map<ID, Project>;
+  /** Person templates of the person's projects, keyed by project id. */
+  personTemplates: Map<ID, Template>;
   stats: PersonStats;
 }
 
@@ -117,16 +120,20 @@ export async function loadPersonProfile(personId: ID): Promise<PersonProfile | n
     db.experiencePersons.where('experienceId').anyOf(experienceIds).toArray(),
   ]);
   const companionIds = [...new Set(links.map((l) => l.personId))].filter((id) => id !== personId);
-  const companionRecords = await db.persons.bulkGet(companionIds);
+  const [companionRecords, templateRecords] = await Promise.all([
+    db.persons.bulkGet(companionIds),
+    db.templates.where('projectId').anyOf(membershipRecords.map((m) => m.projectId)).toArray(),
+  ]);
 
   // Decode only after all reads.
   const person = await decodePerson(record);
-  const [memberships, projects, photos, companions, experiences] = await Promise.all([
+  const [memberships, projects, photos, companions, experiences, templates] = await Promise.all([
     Promise.all(membershipRecords.map(decodeMembership)),
     decodeProjects(projectRecords),
     Promise.all(photoRecords.map(decodePhoto)),
     Promise.all(companionRecords.filter((r) => r !== undefined).map(decodePerson)),
     decodeExperiences(experienceRecords.filter((r) => r !== undefined), links),
+    Promise.all(templateRecords.filter((t) => t.kind === 'person').map(decodeTemplate)),
   ]);
   const sorted = sortExperiencesChronologically(experiences);
   const projectsById = new Map(projects.map((p) => [p.id, p]));
@@ -139,6 +146,7 @@ export async function loadPersonProfile(personId: ID): Promise<PersonProfile | n
     photos,
     personsById: new Map([person, ...companions].map((p) => [p.id, p])),
     projectsById,
+    personTemplates: new Map(templates.map((t) => [t.projectId, t])),
     stats: buildPersonStats({
       person,
       experiences: sorted,
@@ -153,6 +161,8 @@ export interface PersonFormInput {
   projectIds: ID[];
   /** undefined = keep, null = no profile photo, File = import new photo and use it */
   profilePhoto: File | null | undefined;
+  /** Project specific custom values (person template), keyed by project id. */
+  projectValues?: Record<ID, CustomValues>;
 }
 
 /**
@@ -166,6 +176,15 @@ export async function savePerson(personId: ID | null, input: PersonFormInput): P
   } else {
     await updatePerson(id, input.data);
     await setPersonProjects(id, input.projectIds);
+  }
+  if (input.projectValues) {
+    const memberships = await listMemberships({ personId: id });
+    for (const membership of memberships) {
+      const values = input.projectValues[membership.projectId];
+      if (!values) continue;
+      // Merge: values of archived fields stay untouched.
+      await updateMembership(id, membership.projectId, { customValues: { ...membership.customValues, ...values } });
+    }
   }
   if (input.profilePhoto !== undefined) {
     const photoId = input.profilePhoto ? ((await importPhotos([input.profilePhoto], 'person', id))[0] ?? null) : null;
