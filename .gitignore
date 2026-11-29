@@ -29,6 +29,7 @@ private/
 
 # Test artifacts
 test-results/
+blob-report/
 playwright-report/
 screenshots/
 

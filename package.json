@@ -1,7 +1,7 @@
 {
   "name": "mymemories",
   "private": true,
-  "version": "0.6.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:map": "node scripts/build-world-map.mjs"
+    "build:map": "node scripts/build-world-map.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -24,7 +25,9 @@
     "tailwind-merge": "^3.7.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -41,6 +44,7 @@
     "globals": "^17.14.0",
     "i18n-iso-countries": "^7.14.0",
     "jsdom": "^31.0.1",
+    "playwright-core": "^1.63.0",
     "tailwindcss": "^4.3.5",
     "topojson-client": "^3.1.0",
     "topojson-simplify": "^3.0.3",
