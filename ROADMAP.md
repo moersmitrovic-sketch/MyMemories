@@ -20,26 +20,31 @@ Status: ✅ erledigt · 🔜 nächste Phase · ⏳ geplant
 - ✅ PWA-Grundgerüst (Manifest, Icons, Service Worker, Update-Hinweis), strenge CSP
 - ✅ CI-Workflow (Typecheck, Lint, Tests, Build)
 
-## Phase 2 – Projekte & Personen 🔜
+## Phase 2 – Projekte & Personen ✅
 
-- Projekt erstellen/bearbeiten (Name, Beschreibung, Symbol, Farbe, Titelbild), sortieren
-  (Drag & Drop), archivieren, löschen mit Sicherheitsabfrage
-- Projektdetail mit eigener Personen- und Erlebnisübersicht
-- Personen anlegen/bearbeiten mit allen Standardfeldern (optional), Ländereauswahl, Einwilligungsstatus
-- Zuordnung zu mehreren Projekten, projektspezifische Notizen
-- Personenprofil mit Bereichen: Übersicht, Stammdaten, Erlebnisse, Fotogalerie, Projekte, Notizen, Statistiken
-- Profilbild-Auswahl (einfacher Import; vollständige Fotoverwaltung in Phase 3)
-- Export der Daten einer Person (JSON), vollständiges Löschen
-- Formular-Bausteine (Textfeld, Datumsauswahl, Länderauswahl, Auswahl-Sheets)
+- ✅ Projekt erstellen/bearbeiten (Name, Beschreibung, Symbol, Farbe, Titelbild mit Live-Vorschau)
+- ✅ Sortieren (Sortiermodus mit Auf/Ab – zuverlässiger als Drag & Drop auf dem iPhone),
+  archivieren/wiederherstellen, löschen mit Sicherheitsabfrage
+- ✅ Projektdetail mit Kennzahlen, Personen- und Erlebnisübersicht, „Person hinzufügen“ mit Vorauswahl
+- ✅ Personen anlegen/bearbeiten mit allen Standardfeldern (optional), durchsuchbarer Länderauswahl,
+  Einwilligungsstatus, Validierung
+- ✅ Zuordnung zu mehreren Projekten (Stammdaten nur einmal), projektspezifische Notizen
+- ✅ Personenprofil mit 7 Bereichen: Übersicht, Stammdaten, Erlebnisse (nach Jahren), Fotogalerie,
+  Projekte, Notizen (inline bearbeitbar), Statistiken (Bekanntschaftsdauer, Alter, nächster Geburtstag,
+  Erlebnisse pro Jahr, häufig gemeinsam dabei)
+- ✅ Fotoimport aus der Mediathek (einzeln/mehrere), Neu-Kodierung ohne EXIF/GPS, Vorschaubilder,
+  optionale Verkleinerung, Vollbildansicht mit Wischgesten, Profilbild festlegen, Fotos löschen
+- ✅ Export aller Daten einer Person (JSON inkl. Fotos) über „In Dateien sichern“, vollständiges Löschen
+- ✅ Personenübersicht mit Schnellfilter (Name, Ort, Land), Ansicht Liste/Galerie wird gemerkt
+- ✅ Formular-Bausteine (Textzeilen, Datum, Auswahl-Sheets, Chips, Bild-, Symbol- und Farbauswahl)
 
-## Phase 3 – Erlebnisse, Timeline & Fotos ⏳
+## Phase 3 – Erlebnisse, Timeline & Fotos 🔜
 
 - Erlebnisse erstellen/bearbeiten/löschen, mehrere Personen, Projekt, Bewertung
 - Chronologische Timeline (gruppiert nach Monat/Jahr), Suche & Filter
 - Gemeinsame Erlebnisse im Personenprofil
-- Fotoimport (einzeln/mehrere) aus der iPhone-Mediathek, Vorschaubilder, Vollbildansicht
-  mit Wischgesten, Löschen, Titelbild-/Profilbild-Auswahl
-- EXIF-/GPS-Entfernung durch Neu-Kodierung, optionale Komprimierung
+- Bilder für Erlebnisse (Bausteine aus Phase 2 wiederverwenden), Bildreihenfolge, Bildunterschriften
+- Einstellungen zur Bildkomprimierung in der Oberfläche
 
 ## Phase 4 – Vorlagen, Suche & Filter ⏳
 

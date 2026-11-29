@@ -5,7 +5,7 @@ MyMemories speichert private Informationen über Menschen. Dieses Dokument besch
 nicht leisten kann.** Es werden bewusst keine Versprechen gemacht, die technisch nicht
 haltbar sind.
 
-> **Aktueller Stand (Phase 1):** Kryptografie-Bausteine, Payload-Codec und das
+> **Aktueller Stand (Phase 2):** Kryptografie-Bausteine, Payload-Codec und das
 > verschlüsselungsfähige Datenbankmodell sind implementiert und getestet. PIN-Sperre,
 > aktive Verschlüsselung und verschlüsselte Backups folgen in **Phase 6**.
 > **Bis dahin dürfen ausschließlich synthetische Testdaten verwendet werden.**
@@ -19,7 +19,7 @@ haltbar sind.
 | Schutz vor Gelegenheitszugriff (Gerät entsperrt in fremder Hand) | App-PIN, automatische und manuelle Sperre (ab Phase 6). |
 | Integrität | GCM-Authentifizierung; AAD bindet jeden Chiffretext an Tabelle + Datensatz-ID; Backup-Prüfsumme. |
 | Verfügbarkeit / kein Datenverlust | Versionierte Migrationen, verschlüsselte Backups über die Dateien-App, Bestätigung vor Überschreiben. |
-| Datensparsamkeit beim Fotoimport | Neu-Kodierung entfernt EXIF-/GPS-Metadaten (ab Phase 3). |
+| Datensparsamkeit beim Fotoimport | Neu-Kodierung per Canvas entfernt EXIF-/GPS-Metadaten (seit Phase 2, im Browser verifiziert). |
 
 ## 2. Kryptografische Bausteine (implementiert, `src/security/`)
 
@@ -109,7 +109,7 @@ Diese Grenzen lassen sich mit einer PWA **nicht** beseitigen:
 ## 6. Weitere Regeln
 
 - Keine sensiblen Informationen in Logs: `console.error` erhält nur Fehlertypen, nie Inhalte.
-- `localStorage` enthält ausschließlich die Theme-Präferenz (`mm.theme`).
+- `localStorage` enthält ausschließlich nicht-sensible UI-Präferenzen: Theme (`mm.theme`) und Personen-Ansicht Liste/Galerie (`mm.personsView`).
 - Die Tabelle `meta` ist unverschlüsselt und darf nie persönliche Inhalte enthalten.
 - Fotos werden nur nach aktiver Auswahl durch den Nutzer importiert und nie hochgeladen.
 - Repository: keine echten Personendaten, Fotos, Backups, Schlüssel oder Zugangsdaten committen
@@ -122,7 +122,7 @@ angemessenem Umfang. Unterstützt wird das durch:
 
 - Einwilligungsstatus pro Person (`consent`: unbekannt / erteilt / nicht erforderlich),
 - vollständiges Löschen einer Person inkl. Fotos und Verknüpfungen,
-- Export der Daten einer Person (Phase 2/6),
+- Export aller Daten einer Person als JSON inkl. Fotos (seit Phase 2; die Datei ist unverschlüsselt, darauf weist die App vor dem Export hin),
 - „Sämtliche Daten löschen“ in den Einstellungen.
 
 ## 8. Sicherheitslücken melden

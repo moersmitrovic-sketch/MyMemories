@@ -19,7 +19,7 @@ Lies zusätzlich ARCHITECTURE.md und SECURITY.md, bevor du Änderungen vornimmst
 - `src/db/migrations.ts`: Veröffentlichte Versionen nie ändern oder löschen; neue Version
   anhängen, `upgrade`-Funktion schreiben, Migrationstest ergänzen.
 - Persönliche Inhalte gehören **immer** in den `payload` (über `getCodec().encode`) –
-  nie in Index-Felder, nie in `meta`, nie in `localStorage`, nie in Logs.
+  nie in Index-Felder, nie in `meta`, nie in `localStorage` (nur UI-Präferenzen erlaubt), nie in Logs.
 - Datenbankzugriffe nur über Repositories (`src/db/repositories`) bzw. Services.
 - In `liveQuery`/`useLiveQuery`: erst alle Dexie-Lesezugriffe, danach entschlüsseln.
 - Innerhalb von Dexie-Transaktionen keine Web-Crypto- oder andere Fremd-Promises abwarten –

@@ -64,10 +64,12 @@ src/
 │   ├── experiences/      (Phase 3)
 │   ├── statistics/       (Phase 5)
 │   └── settings/
-├── hooks/                Wiederverwendbare React-Hooks (z. B. usePhotoUrl)
+├── components/form/      Formular-Bausteine (Textzeilen, Datum, Länder-, Bild-, Symbol-, Farbauswahl)
+├── hooks/                Wiederverwendbare React-Hooks (usePhotoUrl, useGoBack)
 ├── lib/                  Hilfsfunktionen ohne Fachbezug (Formatierung, Länder, IDs)
 ├── security/             Kryptografie, Payload-Codec, Passwort-/PIN-Regeln
-├── services/             Geschäftslogik (Dashboard-Aggregation, Demo-Daten, Datenverwaltung)
+├── services/             Geschäftslogik: dashboard, projects, persons (Profil, Statistik, Export),
+│                         images/photos (Import), fileExport, demo, dataManagement
 ├── styles/               Globales CSS & Design-Tokens
 └── test/                 Test-Setup
 ```
@@ -168,8 +170,13 @@ wiederhergestellt werden.
 - Speicherung als `ArrayBuffer` (robuster als `Blob` in Safari-IndexedDB).
 - Vorschaubild (`photos.thumbnail`) und Original (`photoBlobs`) getrennt.
 - Anzeige über temporäre Object-URLs (`usePhotoUrl`), die beim Unmount freigegeben werden.
-- Ab Phase 3: Import über `<input type="file" accept="image/*" multiple>`, Neu-Kodierung per
-  Canvas (entfernt EXIF/GPS), optionale Verkleinerung/Komprimierung, HEIC über Safari-Dekodierung.
+- Import (`src/services/images.ts`, `photos.ts`) über `<input type="file" accept="image/*" multiple>`
+  → iOS zeigt die Fotomediathek. Dekodierung per `createImageBitmap` (EXIF-Ausrichtung wird
+  angewendet), Neu-Kodierung als JPEG per Canvas – dadurch werden **alle Metadaten (EXIF, GPS)
+  entfernt**. Verkleinerung auf max. 2048 px (Einstellung, Obergrenze 4096 px), Vorschaubild 480 px.
+  SVG und Nicht-Bilder werden abgelehnt. Fotos werden nacheinander verarbeitet (Speicherschonung).
+- Ein ersetztes Profilbild bleibt in der Galerie der Person; gelöscht wird nur auf ausdrücklichen Wunsch.
+  Ein ersetztes Projekt-Titelbild wird gelöscht (es gehört ausschließlich zum Projekt).
 
 ## 5. Länder
 
@@ -200,8 +207,8 @@ Hash-Routing (`/#/…`), deutsche Pfade:
 | Pfad                          | Inhalt                                  | Status   |
 | ----------------------------- | --------------------------------------- | -------- |
 | `/`                           | Übersicht (Dashboard)                   | Phase 1 ✅ |
-| `/projekte`, `/projekte/:id`, `/projekte/neu` | Projekte                 | Liste ✅, Rest Phase 2 |
-| `/personen`, `/personen/:id`, `/personen/neu` | Personen                 | Liste/Galerie ✅, Rest Phase 2 |
+| `/projekte`, `/projekte/neu`, `/projekte/:id`, `/projekte/:id/bearbeiten` | Projekte | Phase 2 ✅ |
+| `/personen`, `/personen/neu`, `/personen/:id?bereich=…`, `/personen/:id/bearbeiten` | Personen & Profil | Phase 2 ✅ |
 | `/erlebnisse`, `/erlebnisse/:id`, `/erlebnisse/neu` | Erlebnisse         | Phase 3  |
 | `/statistiken`                | Statistiken & Länder-Challenge          | Phase 5  |
 | `/einstellungen` (+ `/datenbank`, `/installation`, `/datenschutz`) | Einstellungen | Phase 1 ✅ |
@@ -226,3 +233,19 @@ abgeleiteten Schlüssel verpackt wird; strenge CSP ohne externe Ursprünge.
 - Neue Entität = Record-Typ in `schema.ts`, neue Schema-Version in `migrations.ts`, Repository.
 - Statistiken (Phase 5) werden als registrierbare „Auswertungen“ (`id`, Titel, Berechnung,
   Diagrammtyp) umgesetzt, damit weitere Auswertungen ohne Umbau ergänzt werden können.
+
+## 11. Phase 2 – Ergänzungen
+
+- **Profil-Loader** (`loadPersonProfile`) und **Projekt-Loader** (`loadProjectDetail`) lesen alle
+  benötigten Datensätze zuerst aus Dexie und entschlüsseln danach – damit funktionieren sie als
+  `useLiveQuery` und aktualisieren sich bei jeder Änderung automatisch.
+- **Personenstatistik** ist eine reine Funktion (`buildPersonStats`) und damit testbar und in
+  Phase 5 wiederverwendbar.
+- **Mitgliedschaften** werden mit `setPersonProjects` synchronisiert: bestehende Zuordnungen samt
+  projektspezifischer Daten bleiben erhalten, nur ab-/neu gewählte Projekte ändern sich.
+- **Export einer Person** (`buildPersonExport`): versioniertes JSON
+  (`format: "mymemories.person-export"`, `version: 1`) mit Stammdaten, Projektzuordnungen inkl.
+  Notizen, gemeinsamen Erlebnissen (andere Personen nur als Anzahl, nicht namentlich) und Fotos
+  (Base64). Bereitstellung über den iOS-Teilen-Dialog bzw. Download (`saveFile`).
+- **Navigation:** Unterseiten nutzen eine sticky, transluzente `NavBar`; der Profilbereich steht in
+  der URL (`?bereich=fotos`), sodass Zurück-Navigation und Neuladen den Bereich erhalten.
