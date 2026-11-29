@@ -12,7 +12,7 @@ const SECTIONS: { title: string; text: string }[] = [
   },
   {
     title: 'Fotos',
-    text: 'Fotos werden nur über die Dateiauswahl importiert. Beim Import werden Metadaten wie GPS-Standort entfernt (ab Phase 3). Kein Bild verlässt das Gerät automatisch.',
+    text: 'Fotos werden nur über die Dateiauswahl importiert. Beim Import werden sie lokal neu kodiert – dabei werden Metadaten wie GPS-Standort und Kameradaten entfernt. Kein Bild verlässt das Gerät automatisch.',
   },
   {
     title: 'Verschlüsselung (ab Phase 6)',

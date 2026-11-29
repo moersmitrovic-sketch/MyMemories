@@ -13,7 +13,7 @@ import { loadDashboardSummary } from '@/services/dashboard';
 import { formatToday } from '@/lib/format';
 import { ProjectTile } from '@/features/projects/components/ProjectTile';
 import { StatTiles } from './components/StatTiles';
-import { RecentExperiences } from './components/RecentExperiences';
+import { ExperienceList } from '@/features/experiences/components/ExperienceList';
 import { RecentPersons } from './components/RecentPersons';
 import { WelcomeCard } from './components/WelcomeCard';
 
@@ -79,7 +79,7 @@ export function DashboardPage() {
                 <EmptyState icon={CalendarHeart} title="Noch keine Erlebnisse" description="Halte gemeinsame Momente mit Datum, Ort und Fotos fest." />
               </Card>
             ) : (
-              <RecentExperiences
+              <ExperienceList
                 experiences={summary.recentExperiences}
                 personsById={summary.personsById}
                 projectsById={summary.projectsById}

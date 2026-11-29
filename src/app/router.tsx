@@ -1,9 +1,13 @@
 import { createHashRouter } from 'react-router';
-import { CalendarHeart, CalendarPlus, FolderPlus, Layers, UserPlus, UserRound } from 'lucide-react';
+import { CalendarHeart, CalendarPlus } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { ProjectsPage } from '@/features/projects/ProjectsPage';
 import { PersonsPage } from '@/features/persons/PersonsPage';
+import { PersonFormPage } from '@/features/persons/PersonFormPage';
+import { PersonProfilePage } from '@/features/persons/PersonProfilePage';
+import { ProjectFormPage } from '@/features/projects/ProjectFormPage';
+import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage';
 import { StatisticsPage } from '@/features/statistics/StatisticsPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { DatabasePage } from '@/features/settings/DatabasePage';
@@ -25,35 +29,13 @@ export const routes = [
     children: [
       { index: true, element: <DashboardPage /> },
       { path: 'projekte', element: <ProjectsPage /> },
-      {
-        path: 'projekte/neu',
-        element: (
-          <PlannedPage icon={FolderPlus} phase={2} title="Neues Projekt" backLabel="Projekte" fallback="/projekte"
-            features={['Name, Beschreibung, Symbol und Farbe', 'Titelbild aus der Fotomediathek', 'Eigene Vorlagen für Personen und Erlebnisse (Phase 4)']} />
-        ),
-      },
-      {
-        path: 'projekte/:projectId',
-        element: (
-          <PlannedPage icon={Layers} phase={2} title="Projekt" backLabel="Zurück" fallback="/projekte"
-            features={['Personen- und Erlebnisübersicht des Projekts', 'Bearbeiten, sortieren, archivieren, löschen', 'Projektstatistiken (Phase 5)']} />
-        ),
-      },
+      { path: 'projekte/neu', element: <ProjectFormPage /> },
+      { path: 'projekte/:projectId', element: <ProjectDetailPage /> },
+      { path: 'projekte/:projectId/bearbeiten', element: <ProjectFormPage /> },
       { path: 'personen', element: <PersonsPage /> },
-      {
-        path: 'personen/neu',
-        element: (
-          <PlannedPage icon={UserPlus} phase={2} title="Neue Person" backLabel="Zurück" fallback="/personen"
-            features={['Stammdaten mit optionalen Feldern', 'Profilbild und weitere Fotos', 'Zuordnung zu mehreren Projekten', 'Einwilligungsstatus']} />
-        ),
-      },
-      {
-        path: 'personen/:personId',
-        element: (
-          <PlannedPage icon={UserRound} phase={2} title="Personenprofil" backLabel="Zurück" fallback="/personen"
-            features={['Übersicht, Stammdaten, Notizen', 'Gemeinsame Erlebnisse und Fotogalerie', 'Projekte und Statistiken', 'Export und vollständiges Löschen']} />
-        ),
-      },
+      { path: 'personen/neu', element: <PersonFormPage /> },
+      { path: 'personen/:personId', element: <PersonProfilePage /> },
+      { path: 'personen/:personId/bearbeiten', element: <PersonFormPage /> },
       {
         path: 'erlebnisse',
         element: (

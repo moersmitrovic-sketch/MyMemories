@@ -1,29 +1,62 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link, useNavigate } from 'react-router';
-import { ChevronRight, Plus, Users } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { Plus, Search, Users, X } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { PhotoImage } from '@/components/ui/PhotoImage';
 import { listPersons } from '@/db/repositories/persons';
 import { getCountry } from '@/lib/countries';
-import { initials } from '@/lib/format';
 import { personDisplayName, type Person } from '@/domain/types';
+import { PersonGallery, PersonList } from './components/PersonViews';
 
 type ViewMode = 'list' | 'gallery';
 
+const VIEW_KEY = 'mm.personsView';
+
+function readView(): ViewMode {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'gallery' ? 'gallery' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
+const normalize = (v: string) => v.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** Simple local filter; the full global search follows in phase 4. */
+export function matchesPerson(person: Person, query: string): boolean {
+  const q = normalize(query.trim());
+  if (!q) return true;
+  const haystack = [person.firstName, person.lastName, person.nickname, person.city, getCountry(person.countryCode)?.name ?? '']
+    .map(normalize)
+    .join(' ');
+  return q.split(/\s+/).every((part) => haystack.includes(part));
+}
+
 export function PersonsPage() {
   const persons = useLiveQuery(listPersons, []);
-  const [view, setView] = useState<ViewMode>('list');
+  const [view, setViewState] = useState<ViewMode>(readView);
+  const [query, setQuery] = useState('');
   const navigate = useNavigate();
 
-  const sorted = useMemo(
-    () => [...(persons ?? [])].sort((a, b) => personDisplayName(a).localeCompare(personDisplayName(b), 'de')),
-    [persons],
+  const setView = (next: ViewMode) => {
+    setViewState(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next); // UI preference only, no personal data
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const visible = useMemo(
+    () =>
+      (persons ?? [])
+        .filter((p) => matchesPerson(p, query))
+        .sort((a, b) => personDisplayName(a).localeCompare(personDisplayName(b), 'de')),
+    [persons, query],
   );
 
   return (
@@ -38,10 +71,30 @@ export function PersonsPage() {
       />
       {persons && persons.length === 0 ? (
         <Card>
-          <EmptyState icon={Users} title="Noch keine Personen" description="Personen kannst du ab Phase 2 anlegen – oder lade Demo-Daten in den Einstellungen." />
+          <EmptyState
+            icon={Users}
+            title="Noch keine Personen"
+            description="Halte fest, wen du wann und wo kennengelernt hast."
+            action={<Button onClick={() => navigate('/personen/neu')}>Person hinzufügen</Button>}
+          />
         </Card>
       ) : (
         <>
+          <div className="mb-3 flex h-10 items-center gap-2 rounded-xl bg-fill px-3">
+            <Search className="h-4 w-4 shrink-0 text-muted" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Name, Ort oder Land"
+              aria-label="Personen durchsuchen"
+              className="h-full min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted"
+            />
+            {query && (
+              <button type="button" aria-label="Suche leeren" onClick={() => setQuery('')} className="text-muted">
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
           <SegmentedControl<ViewMode>
             ariaLabel="Darstellung"
             value={view}
@@ -52,62 +105,20 @@ export function PersonsPage() {
             ]}
             className="mb-4"
           />
-          {view === 'list' ? <PersonList persons={sorted} /> : <PersonGallery persons={sorted} />}
+          {persons && visible.length === 0 ? (
+            <EmptyState icon={Search} title="Keine Treffer" description={`Niemand passt zu „${query}“.`} />
+          ) : view === 'list' ? (
+            <PersonList persons={visible} />
+          ) : (
+            <PersonGallery persons={visible} />
+          )}
+          {persons && persons.length > 0 && (
+            <p className="mt-3 text-center text-[13px] text-muted">
+              {visible.length === persons.length ? `${persons.length} Personen` : `${visible.length} von ${persons.length} Personen`}
+            </p>
+          )}
         </>
       )}
     </>
-  );
-}
-
-function PersonList({ persons }: { persons: Person[] }) {
-  return (
-    <Card className="animate-fade-in overflow-hidden">
-      {persons.map((person) => {
-        const country = getCountry(person.countryCode);
-        return (
-          <Link key={person.id} to={`/personen/${person.id}`} className="group flex items-center gap-3 pl-4 active:bg-fill">
-            <Avatar photoId={person.profilePhotoId} firstName={person.firstName} lastName={person.lastName} className="h-11 w-11 text-[44px]" />
-            <div className="flex min-w-0 flex-1 items-center gap-2 border-b border-separator py-3 pr-4 group-last:border-b-0">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[17px] font-medium">{personDisplayName(person)}</p>
-                <p className="truncate text-[13px] text-muted">
-                  {[country ? `${country.flag} ${country.name}` : null, person.city].filter(Boolean).join(' · ') || ' '}
-                </p>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-subtle" strokeWidth={2.5} />
-            </div>
-          </Link>
-        );
-      })}
-    </Card>
-  );
-}
-
-function PersonGallery({ persons }: { persons: Person[] }) {
-  return (
-    <div className="grid animate-fade-in grid-cols-2 gap-3 sm:grid-cols-3">
-      {persons.map((person) => {
-        const country = getCountry(person.countryCode);
-        const fallback = (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-subtle to-muted text-[44px] font-semibold text-white">
-            {initials(person.firstName, person.lastName) || '?'}
-          </div>
-        );
-        return (
-          <Link
-            key={person.id}
-            to={`/personen/${person.id}`}
-            className="relative block aspect-[3/4] overflow-hidden rounded-card bg-fill shadow-card transition-transform active:scale-[0.97]"
-          >
-            <PhotoImage photoId={person.profilePhotoId} className="absolute inset-0 h-full w-full" fallback={fallback} />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 p-3 text-white">
-              <p className="truncate text-[15px] font-semibold">{personDisplayName(person)}</p>
-              {country && <p className="truncate text-[12px] text-white/80">{country.flag} {country.name}</p>}
-            </div>
-          </Link>
-        );
-      })}
-    </div>
   );
 }
