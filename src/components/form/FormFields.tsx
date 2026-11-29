@@ -82,23 +82,26 @@ interface DateRowProps {
   value: string | null;
   onChange: (value: string | null) => void;
   max?: string;
+  type?: 'date' | 'time';
+  clearable?: boolean;
+  error?: string;
 }
 
-/** Native date picker (opens the iOS wheel picker) with a clear button. */
-export function DateRow({ label, value, onChange, max }: DateRowProps) {
+/** Native date/time picker (opens the iOS wheel picker) with an optional clear button. */
+export function DateRow({ label, value, onChange, max, type = 'date', clearable = true, error }: DateRowProps) {
   const id = useId();
   return (
-    <RowShell label={label} htmlFor={id}>
+    <RowShell label={label} htmlFor={id} error={error}>
       <div className="flex items-center gap-2">
         <input
           id={id}
-          type="date"
+          type={type}
           value={value ?? ''}
           max={max}
           onChange={(e) => onChange(e.target.value || null)}
           className={cn(inputClass, 'min-h-[30px] flex-1', !value && 'text-subtle')}
         />
-        {value && (
+        {value && clearable && (
           <button
             type="button"
             onClick={() => onChange(null)}

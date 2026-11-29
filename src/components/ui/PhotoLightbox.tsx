@@ -9,10 +9,11 @@ interface PhotoLightboxProps {
   index: number | null;
   onIndexChange: (index: number | null) => void;
   actions?: (photoId: ID) => ReactNode;
+  caption?: (photoId: ID) => string | undefined;
 }
 
 /** Full screen photo viewer with swipe and keyboard navigation. */
-export function PhotoLightbox({ photoIds, index, onIndexChange, actions }: PhotoLightboxProps) {
+export function PhotoLightbox({ photoIds, index, onIndexChange, actions, caption }: PhotoLightboxProps) {
   const touchStart = useRef<number | null>(null);
   const open = index !== null && photoIds.length > 0;
   const current = open ? Math.min(index, photoIds.length - 1) : 0;
@@ -74,6 +75,7 @@ export function PhotoLightbox({ photoIds, index, onIndexChange, actions }: Photo
           </button>
         )}
       </div>
+      {caption?.(photoId) && <p className="px-6 pt-3 text-center text-[15px] leading-snug text-white/85">{caption(photoId)}</p>}
       {actions && <div className="flex justify-center gap-3 px-4 pb-safe pt-3 [&>*]:mb-4">{actions(photoId)}</div>}
     </div>,
     document.body,
