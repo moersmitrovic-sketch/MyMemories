@@ -31,7 +31,7 @@ export function StatTiles({ summary }: { summary: DashboardSummary }) {
         <StatTile icon={CalendarHeart} label="Erlebnisse" value={totals.experiences} to="/erlebnisse" />
         <StatTile icon={Layers} label="Projekte" value={totals.projects} to="/projekte" />
       </div>
-      <Link to="/statistiken" className="block transition-transform active:scale-[0.985]">
+      <Link to="/statistiken?bereich=laender" className="block transition-transform active:scale-[0.985]">
         <Card className="relative overflow-hidden bg-[#0b0b0d] p-5 text-white shadow-float dark:bg-surface">
           <div
             className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#f5b800]/25 blur-3xl"
@@ -49,7 +49,7 @@ export function StatTiles({ summary }: { summary: DashboardSummary }) {
                 </span>
               </div>
               <p className="mt-2 text-[13px] text-white/60">
-                {formatNumber(challenge.represented)} von {challenge.total} Staaten · {percent.toLocaleString('de-DE')} %
+                {formatNumber(challenge.represented)} von {challenge.total} {challenge.total === 195 ? 'Staaten' : 'Gebieten'} · {percent.toLocaleString('de-DE')} %
               </p>
             </div>
             <ProgressRing

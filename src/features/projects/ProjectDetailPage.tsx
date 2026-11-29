@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams } from 'react-router';
-import { Archive, ArchiveRestore, ArrowDownUp, CalendarHeart, CalendarPlus, Search, SlidersHorizontal, X, Layers, Trash2, UserPlus, Users } from 'lucide-react';
+import { Archive, ArchiveRestore, ChartPie, Earth, ArrowDownUp, CalendarHeart, CalendarPlus, Search, SlidersHorizontal, X, Layers, Trash2, UserPlus, Users } from 'lucide-react';
 import { NavBar, NavTextButton } from '@/components/ui/NavBar';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -133,6 +133,11 @@ export function ProjectDetailPage() {
               </Button>
             </div>
           )}
+
+          <ListGroup>
+            <ListRow icon={ChartPie} iconClassName="bg-[#5a5fd6]" label="Projektstatistiken" to={`/statistiken?projekt=${project.id}`} />
+            <ListRow icon={Earth} iconClassName="bg-[#c27c00]" label="Länder-Challenge im Projekt" to={`/statistiken?bereich=laender&projekt=${project.id}`} />
+          </ListGroup>
 
           <ListGroup title="Vorlagen" footer="Eigene Zusatzfelder für Personen und Erlebnisse in diesem Projekt.">
             <ListRow icon={SlidersHorizontal} iconClassName="bg-accent" label="Personenprofil-Vorlage" detail={String(detail.personTemplate?.fields.filter((f) => !f.archived).length ?? 0)} to={`/projekte/${project.id}/vorlagen?art=person`} />
